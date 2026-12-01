@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Living Lens • Buat Acara</title>
+    <title>memoir.cam • Buat Acara</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
     
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
@@ -202,7 +202,7 @@
                 <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
                 <line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line>
             </svg>
-            Living Lens
+            memoir.cam
         </div>
         
         <div class="nav-right-container">
@@ -234,7 +234,7 @@
     <div class="auth-modal" id="caraKerjaModal">
         <div class="auth-box" style="max-width: 550px; max-height: 85vh; overflow-y: auto;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                <h3 class="font-serif" style="color: #E5D178; font-size: 1.3rem; margin: 0;" data-i18n="howItWorksTitle">Cara Kerja Living Lens</h3>
+                <h3 class="font-serif" style="color: #E5D178; font-size: 1.3rem; margin: 0;" data-i18n="howItWorksTitle">Cara Kerja memoir.cam</h3>
                 <span class="auth-close" style="position: static; font-size: 1.3rem;" onclick="tutupCaraKerjaModal()">✖</span>
             </div>
 
@@ -699,7 +699,7 @@
                 heroSubtitle: "Hadirkan pengalaman memotret ala disposable camera jadul langsung di ponsel tamu undangan Anda. Cukup scan QR, habiskan batas jepretan, dan ciptakan galeri kenangan autentik tanpa perlu mengunduh aplikasi apa pun.",
                 createEventBtn: "Buat Acara Sekarang",
                 howItWorksBtn: "Cara Kerja",
-                howItWorksTitle: "Cara Kerja Living Lens",
+                howItWorksTitle: "Cara Kerja memoir.cam",
                 howItWorksDesc: "Menghadirkan kembali keseruan kamera disposabel jadul di era digital kini jauh lebih mudah dan tanpa ribet. Cukup ikuti langkah-langkah sederhana berikut:",
                 step1Title: "1. Untuk Penyelenggara (Host)",
                 step1Desc: "Daftar atau masuk ke akun Anda, pilih jenis acara dan paket kuota tamu. Kustomisasi teks sambutan serta wallpaper estetik, tentukan waktu acara, lalu cetak QR Code unik untuk ditaruh di meja undangan.",
@@ -791,7 +791,7 @@
                 heroSubtitle: "Bring the vintage disposable camera experience directly to your guests' smartphones. Just scan the QR, use up the shot limit, and create an authentic memory gallery without downloading any app.",
                 createEventBtn: "Create Event Now",
                 howItWorksBtn: "How It Works",
-                howItWorksTitle: "How Living Lens Works",
+                howItWorksTitle: "How memoir.cam Works",
                 howItWorksDesc: "Bringing back the excitement of vintage disposable cameras in the digital era is now much easier. Just follow these simple steps:",
                 step1Title: "1. For Hosts",
                 step1Desc: "Sign up or log in, choose your event type and guest quota package. Customize your greeting text and aesthetic wallpaper, set the event schedule, and print your unique QR code for the tables.",
@@ -1630,8 +1630,8 @@
         function konfirmasiCryptoWA() {
             let hargaUSD = (pendingPaymentInfo.price / 15000).toFixed(2);
             const pesan = currentLang === 'en' 
-                ? `Hello admin Living Lens! 🪙%0A%0AI have made a crypto payment transfer:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total Bill:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0APlease verify and activate my event. Thank you!`
-                : `Halo admin Living Lens! 🪙%0A%0ASaya sudah melakukan transfer pembayaran via Crypto:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total Tagihan:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0AMohon verifikasi dan aktifkan acara saya. Terima kasih!`;
+                ? `Hello admin memoir.cam! 🪙%0A%0AI have made a crypto payment transfer:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total Bill:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0APlease verify and activate my event. Thank you!`
+                : `Halo admin memoir.cam! 🪙%0A%0ASaya sudah melakukan transfer pembayaran via Crypto:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total Tagihan:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0AMohon verifikasi dan aktifkan acara saya. Terima kasih!`;
             window.open(`https://wa.me/${ADMIN_WA}?text=${pesan}`, '_blank');
         }
 
@@ -1767,8 +1767,8 @@
         document.getElementById('btnConfirmWA').addEventListener('click', () => {
             let hargaUSD = (pendingPaymentInfo.price / 15000).toFixed(2);
             const pesan = currentLang === 'en'
-                ? `Hello admin Living Lens! 📸%0A%0AI have made a transfer for payment:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`
-                : `Halo admin Living Lens! 📸%0A%0ASaya sudah melakukan transfer untuk pembayaran:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`;
+                ? `Hello admin memoir.cam! 📸%0A%0AI have made a transfer for payment:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`
+                : `Halo admin memoir.cam! 📸%0A%0ASaya sudah melakukan transfer untuk pembayaran:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`;
             window.open(`https://wa.me/${ADMIN_WA}?text=${pesan}`, '_blank');
         });
 
