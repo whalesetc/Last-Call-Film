@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Album Foto • memoir.cam</title>
+    <title>Album Foto • memoircam.web.id</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
     
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
@@ -14,33 +14,33 @@
 
     <style>
         :root { 
-            --bg-dark: #261C17; 
-            --card-bg: #322520;
-            --text-light: #E5D178; 
-            --text-muted: rgba(229, 209, 120, 0.65); 
-            --accent: #D9874F; 
-            --secondary-accent: #638073; 
-            --mahogany: #6B3D36; 
-            --border-color: rgba(107, 61, 54, 0.5); 
+            --bg-dark: #1C2F4D; 
+            --card-bg: #400D01;
+            --text-light: #F2CEAE; 
+            --text-muted: rgba(242, 206, 174, 0.72); 
+            --accent: #D48D91; 
+            --secondary-accent: #93AEBF; 
+            --mahogany: #400D01; 
+            --border-color: rgba(147, 174, 191, 0.45); 
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
         body { background-color: var(--bg-dark); color: var(--text-light); min-height: 100vh; display: flex; flex-direction: column; }
         .font-serif { font-family: 'Playfair Display', serif; }
 
-        header { padding: 20px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(38,28,23,0.95); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); flex-wrap: wrap; gap: 15px; }
+        header { padding: 20px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(28, 47, 77, 0.95); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); flex-wrap: wrap; gap: 15px; }
         .album-title-group h1 { font-size: 1.6rem; color: var(--text-light); font-weight: 700; }
         .album-title-group p { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
 
         .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
         .btn-custom { background: transparent; color: var(--text-light); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-        .btn-custom:hover { background: rgba(107,61,54,0.3); border-color: var(--accent); }
+        .btn-custom:hover { background: rgba(64, 13, 1, 0.5); border-color: var(--accent); }
         
-        .btn-primary-custom { background: var(--accent); color: #261C17; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 700; transition: 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-        .btn-primary-custom:hover { background: #e09867; }
+        .btn-primary-custom { background: var(--accent); color: #1C2F4D; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 700; transition: 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary-custom:hover { background: #dfa0a4; }
 
-        .btn-select-mode { background: var(--secondary-accent); color: #fff; border: none; }
-        .btn-select-mode.active { background: #4a6358; border: 1px solid var(--text-light); }
+        .btn-select-mode { background: var(--secondary-accent); color: #1C2F4D; border: none; font-weight: 700; }
+        .btn-select-mode.active { background: #7b99ad; border: 1px solid var(--text-light); color: #1C2F4D; }
 
         .main-container { padding: 30px 5%; max-width: 1200px; margin: 0 auto; width: 100%; flex: 1; }
         
@@ -49,26 +49,26 @@
         .photo-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.4); display: flex; flex-direction: column; transition: 0.2s; position: relative; cursor: pointer; }
         .photo-card:hover { transform: translateY(-3px); border-color: var(--accent); }
         
-        .photo-wrapper { width: 100%; aspect-ratio: 3/4; background: #1a120e; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .photo-wrapper { width: 100%; aspect-ratio: 3/4; background: #142238; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
         .photo-wrapper img { width: 100%; height: 100%; object-fit: cover; }
         
         .photo-checkbox { position: absolute; top: 10px; left: 10px; width: 24px; height: 24px; accent-color: var(--accent); cursor: pointer; z-index: 10; display: none; pointer-events: none; }
         .gallery-grid.selecting .photo-checkbox { display: block; }
-        .photo-card.selected { border: 2.5px solid var(--accent); background: rgba(217, 135, 79, 0.15); }
+        .photo-card.selected { border: 2.5px solid var(--accent); background: rgba(212, 141, 145, 0.22); }
 
-        .photo-footer { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; background: rgba(38,28,23,0.9); border-top: 1px solid var(--border-color); }
+        .photo-footer { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; background: rgba(28, 47, 77, 0.9); border-top: 1px solid var(--border-color); }
         .guest-tag { font-size: 0.8rem; font-weight: 600; color: var(--text-light); }
         .time-tag { font-size: 0.7rem; color: var(--text-muted); }
 
         .lightbox-modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92); z-index: 9999; justify-content: center; align-items: center; padding: 16px; backdrop-filter: blur(6px); }
         .lightbox-modal.show { display: flex; }
         .lightbox-content { max-width: 520px; width: 100%; max-height: 92vh; background: var(--card-bg); border: 1.5px solid var(--border-color); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.85); position: relative; }
-        .lightbox-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(38,28,23,0.95); border-bottom: 1px solid var(--border-color); }
+        .lightbox-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(28, 47, 77, 0.95); border-bottom: 1px solid var(--border-color); }
         .lightbox-close { background: transparent; border: 1px solid var(--border-color); color: var(--text-light); border-radius: 8px; padding: 5px 10px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
-        .lightbox-close:hover { background: rgba(107,61,54,0.4); border-color: var(--accent); }
+        .lightbox-close:hover { background: rgba(64, 13, 1, 0.55); border-color: var(--accent); }
         .lightbox-img-wrap { width: 100%; max-height: 75vh; background: #111; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .lightbox-img-wrap img { max-width: 100%; max-height: 75vh; object-fit: contain; }
-        .lightbox-caption { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; background: rgba(38,28,23,0.95); border-top: 1px solid var(--border-color); font-size: 0.85rem; }
+        .lightbox-caption { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; background: rgba(28, 47, 77, 0.95); border-top: 1px solid var(--border-color); font-size: 0.85rem; }
 
         .filter-original { filter: none; }
         .filter-ultramax { filter: contrast(1.1) saturate(1.2) brightness(1.05) sepia(0.15); }
@@ -93,7 +93,7 @@
     <header>
         <div class="album-title-group">
             <h1 class="font-serif" id="headerTitle">Album • Memuat...</h1>
-            <p id="headerSubtitle">Koleksi kenangan autentik di memoir.cam.</p>
+            <p id="headerSubtitle">Koleksi kenangan autentik di memoircam.web.id.</p>
         </div>
         <div class="header-actions">
             <a href="camera.html" class="btn-custom" id="btnBack">&larr; Kamera</a>
