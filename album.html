@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Album Foto • The Last Call Film</title>
+    <title>Album Foto • Living Lens</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
     
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
@@ -60,7 +60,6 @@
         .guest-tag { font-size: 0.8rem; font-weight: 600; color: var(--text-light); }
         .time-tag { font-size: 0.7rem; color: var(--text-muted); }
 
-        /* Modal Preview Foto Penuh (Lightbox) */
         .lightbox-modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92); z-index: 9999; justify-content: center; align-items: center; padding: 16px; backdrop-filter: blur(6px); }
         .lightbox-modal.show { display: flex; }
         .lightbox-content { max-width: 520px; width: 100%; max-height: 92vh; background: var(--card-bg); border: 1.5px solid var(--border-color); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.85); position: relative; }
@@ -112,7 +111,6 @@
         </div>
     </div>
 
-    <!-- Modal Lihat Foto Penuh Saat Ditekan -->
     <div class="lightbox-modal" id="photoLightbox" onclick="tutupLightbox()">
         <div class="lightbox-content" onclick="event.stopPropagation()">
             <div class="lightbox-top">
@@ -158,6 +156,12 @@
                     if (trimmed.startsWith(target)) {
                         return decodeURIComponent(trimmed.substring(target.length));
                     }
+                }
+            } catch (e) {}
+            try {
+                if (window.name && window.name.startsWith('{')) {
+                    const winData = JSON.parse(window.name);
+                    if (winData[key] !== undefined && winData[key] !== '') return winData[key];
                 }
             } catch (e) {}
             return null;
@@ -223,7 +227,6 @@
                         snapshot.forEach(doc => {
                             const p = doc.data();
 
-                            // Pada mode privat (bukan owner), utamakan kecocokan deviceId agar tamu bernama sama di HP berbeda tidak saling melihat foto
                             if (!isOwner && privacySetting !== 'visible') {
                                 const photoDeviceId = (p.deviceId || '').trim();
                                 const photoGuestName = (p.guestName || '').trim().toLowerCase();
