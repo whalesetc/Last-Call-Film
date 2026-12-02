@@ -397,7 +397,8 @@
         const ADMIN_EMAILS = [
             "whalesetc@gmail.com",
             "memoircam.co@gmail.com",
-            "chelsea.suhartanto07@gmail.com"
+            "chelsea.suhartanto07@gmail.com",
+            "thelastcallfilm.co@gmail.com"
         ];
 
         let allEvents = [];
@@ -884,7 +885,7 @@
             document.getElementById('detEventDate').innerText = ev.eventDate || '-';
             document.getElementById('detUserEmail').innerText = ev.userEmail || '-';
             document.getElementById('detLimit').innerText = (ev.guestPhotoLimit || 15) + " Foto / Tamu";
-            document.getElementById('detPrice').innerText = (ev.price && parseInt(ev.price) > 0) ? `Rp ${parseInt(ev.price).toLocaleString('id-ID')}` : 'Gratis';
+            document.getElementById('detPrice').innerText = (ev.price && parseInt(ev.price) > 0) ? `Rp ${parseInt(e.price).toLocaleString('id-ID')}` : 'Gratis';
             document.getElementById('detStatus').innerHTML = getStatusBadge(ev.status);
             document.getElementById('detCreatedAt').innerText = ev.createdAt ? new Date(ev.createdAt.toMillis()).toLocaleString('id-ID') : '-';
             
