@@ -216,10 +216,9 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const IMGBB_API_KEY = "e260099c988d57272862b5d72290e82b";
-        const JPEG_QUALITY = 0.85;
-        const TARGET_WIDTH = 900;
-        const TARGET_HEIGHT = 1200;
+        const JPEG_QUALITY = 0.78;
+        const TARGET_WIDTH = 720;
+        const TARGET_HEIGHT = 960;
 
         const urlParams = new URLSearchParams(window.location.search);
         const rawEventParam = (urlParams.get('event') || '').trim();
@@ -268,69 +267,6 @@
             return null;
         }
 
-        function openLocalBackupDB() {
-            return new Promise((resolve) => {
-                if (!('indexedDB' in window)) {
-                    resolve(null);
-                    return;
-                }
-                const req = indexedDB.open('memoircam_backup_db', 1);
-                req.onupgradeneeded = (e) => {
-                    const idb = e.target.result;
-                    if (!idb.objectStoreNames.contains('photos')) {
-                        idb.createObjectStore('photos', { keyPath: 'id' });
-                    }
-                };
-                req.onsuccess = (e) => resolve(e.target.result);
-                req.onerror = () => resolve(null);
-            });
-        }
-
-        async function simpanCadanganLokal(record) {
-            const idb = await openLocalBackupDB();
-            if (!idb) return;
-            return new Promise((resolve) => {
-                try {
-                    const tx = idb.transaction('photos', 'readwrite');
-                    tx.objectStore('photos').put(record);
-                    tx.oncomplete = () => resolve(true);
-                    tx.onerror = () => resolve(false);
-                } catch (e) {
-                    resolve(false);
-                }
-            });
-        }
-
-        async function ambilSemuaCadanganLokal() {
-            const idb = await openLocalBackupDB();
-            if (!idb) return [];
-            return new Promise((resolve) => {
-                try {
-                    const tx = idb.transaction('photos', 'readonly');
-                    const req = tx.objectStore('photos').getAll();
-                    req.onsuccess = () => resolve(req.result || []);
-                    req.onerror = () => resolve([]);
-                } catch (e) {
-                    resolve([]);
-                }
-            });
-        }
-
-        async function hapusCadanganLokal(id) {
-            const idb = await openLocalBackupDB();
-            if (!idb) return;
-            return new Promise((resolve) => {
-                try {
-                    const tx = idb.transaction('photos', 'readwrite');
-                    tx.objectStore('photos').delete(id);
-                    tx.oncomplete = () => resolve(true);
-                    tx.onerror = () => resolve(false);
-                } catch (e) {
-                    resolve(false);
-                }
-            });
-        }
-
         let currentEventData = null;
         let guestName = (getStorageItem(`tlc_guest_name_${storageScope}`) || '').trim();
         let deviceId = getStorageItem(`tlc_device_id_${storageScope}`);
@@ -350,8 +286,6 @@
         let isUnlimitedPhotoLimit = false;
         let totalPhotoLimit = 36;
         let deviceRemainingQuota = 36;
-
-        let isProcessingQueue = false;
 
         let currentLang = 'id';
         const translations = {
@@ -592,9 +526,6 @@
                     document.getElementById('guestNameModal').style.display = 'none';
                     await catatKehadiranTamu(guestName);
                 }
-
-                jalankanAntreanUnggah();
-                window.addEventListener('online', () => jalankanAntreanUnggah());
 
             } catch (err) {
                 console.error(err);
@@ -837,70 +768,23 @@
             startCameraStream();
         }
 
-        async function unggahKeImgBB(base64Pure) {
-            if (!IMGBB_API_KEY) {
-                throw new Error("IMGBB_API_KEY kosong");
-            }
-            if (!base64Pure) {
-                throw new Error("Data base64 kosong");
-            }
-
-            const formData = new FormData();
-            formData.append('image', base64Pure);
-
-            const resp = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, {
-                method: 'POST',
-                body: formData
-            });
-
-            if (!resp.ok) {
-                throw new Error(`HTTP ImgBB error: ${resp.status}`);
-            }
-
-            const json = await resp.json();
-            const imageUrl = json?.data?.url || json?.data?.display_url || '';
-            if (!json?.success || !imageUrl || !/^https?:\/\//i.test(imageUrl)) {
-                throw new Error("Respon ImgBB tidak valid");
-            }
-
-            return imageUrl;
-        }
-
-        async function jalankanAntreanUnggah() {
-            if (isProcessingQueue) return;
-            isProcessingQueue = true;
-
-            try {
-                while (true) {
-                    const allItems = await ambilSemuaCadanganLokal();
-                    const pendingForEvent = allItems
-                        .filter(item => item.eventId === eventId)
-                        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-                    if (pendingForEvent.length === 0) break;
-
-                    const job = pendingForEvent[0];
-                    let finalImageUrl = '';
-                    try {
-                        finalImageUrl = await unggahKeImgBB(job.base64Pure || '');
-                    } catch (err) {
-                        console.warn("ImgBB gagal, menggunakan cadangan data gambar:", err);
-                        finalImageUrl = job.base64Pure ? `data:image/jpeg;base64,${job.base64Pure}` : '';
-                    }
-
-                    await db.collection('events').doc(job.eventId).collection('photos').add({
-                        guestName: job.guestName || "Tamu",
-                        deviceId: job.deviceId || deviceId,
-                        url: finalImageUrl,
-                        imageUrl: finalImageUrl,
-                        filterUsed: job.filterUsed || 'filter-original',
-                        uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    await hapusCadanganLokal(job.id);
+        function simpanFotoKeAlbumLangsung(dataUrl, filterUsedSnapshot) {
+            if (!eventId || !dataUrl) return;
+            db.collection('events').doc(eventId).collection('photos').add({
+                guestName: guestName || "Tamu",
+                deviceId: deviceId,
+                url: dataUrl,
+                imageUrl: dataUrl,
+                filterUsed: filterUsedSnapshot,
+                uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).catch((err) => {
+                console.error("Gagal menyimpan foto ke album, mengembalikan kuota:", err);
+                if (!isUnlimitedPhotoLimit) {
+                    deviceRemainingQuota = Math.min(totalPhotoLimit, deviceRemainingQuota + 1);
+                    setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
+                    perbaruiTampilanKuota();
                 }
-            } finally {
-                isProcessingQueue = false;
-            }
+            });
         }
 
         function ambilFoto() {
@@ -954,7 +838,6 @@
             setTimeout(() => { flash.style.opacity = '0'; }, 70);
 
             const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
-            const base64Pure = dataUrl.split(',')[1] || '';
 
             tambahThumbnailKeLayar(dataUrl);
 
@@ -964,24 +847,7 @@
                 perbaruiTampilanKuota();
             }
 
-            const recordId = `photo_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-            const baseRecord = {
-                id: recordId,
-                eventId: eventId,
-                guestName: guestName || "Tamu",
-                deviceId: deviceId,
-                filterUsed: filterUsedSnapshot,
-                base64Pure: base64Pure,
-                createdAt: Date.now()
-            };
-
-            canvas.toBlob(async (blob) => {
-                await simpanCadanganLokal({
-                    ...baseRecord,
-                    blob: blob || null
-                });
-                jalankanAntreanUnggah();
-            }, 'image/jpeg', JPEG_QUALITY);
+            simpanFotoKeAlbumLangsung(dataUrl, filterUsedSnapshot);
         }
 
         function tambahThumbnailKeLayar(url) {
