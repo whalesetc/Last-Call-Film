@@ -69,14 +69,12 @@
         .corner-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
         .corner-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
 
-        .upload-status-pill { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 15; background: rgba(28, 47, 77, 0.9); border: 1px solid var(--accent); color: var(--text-light); padding: 3px 10px; border-radius: 12px; font-size: 0.65rem; font-weight: 600; display: none; white-space: nowrap; }
-
         .zoom-controls { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 12; display: flex; align-items: center; gap: 6px; background: rgba(28, 47, 77, 0.85); border: 1px solid var(--border-color); padding: 3px 8px; border-radius: 20px; backdrop-filter: blur(6px); }
         .zoom-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--text-light); background: var(--card-bg); color: var(--text-light); font-weight: 700; font-size: 0.85rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s; }
         .zoom-btn:active { transform: scale(0.9); background: var(--accent); color: #1C2F4D; }
         .zoom-label { font-size: 0.65rem; font-weight: 700; color: var(--text-light); min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
 
-        video { width: 100%; height: 100%; object-fit: cover; transform-origin: center center; transition: transform 0.15s ease-out; }
+        video { width: 100%; height: 100%; object-fit: cover; transform-origin: center center; transition: transform 0.12s ease-out; }
         
         .camera-controls-panel { width: 100%; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
         .shutter-row { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 62px; padding: 0 4px; position: relative; }
@@ -84,13 +82,13 @@
         .btn-action-ctrl { background: transparent; color: var(--text-light); border: 1.5px solid var(--border-color); padding: 8px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.75rem; text-decoration: none; display: flex; align-items: center; gap: 5px; height: 44px; flex-shrink: 0; }
         .btn-action-ctrl:hover { background: rgba(64, 13, 1, 0.5); border-color: var(--accent); }
 
-        .shutter-btn { width: 60px; height: 60px; background: var(--accent); border: 3.5px solid var(--text-light); border-radius: 50%; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: 0.1s; position: absolute; left: 50%; transform: translateX(-50%); flex-shrink: 0; }
+        .shutter-btn { width: 60px; height: 60px; background: var(--accent); border: 3.5px solid var(--text-light); border-radius: 50%; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: 0.08s; position: absolute; left: 50%; transform: translateX(-50%); flex-shrink: 0; }
         .shutter-btn:active { transform: translateX(-50%) scale(0.9); }
         .shutter-btn:disabled { background: #555; border-color: #777; cursor: not-allowed; }
 
         .quota-counter-box { background: var(--mahogany); border: 1.5px solid var(--accent); padding: 4px 10px; border-radius: 10px; font-size: 1.3rem; font-weight: 800; color: var(--text-light); font-variant-numeric: tabular-nums; box-shadow: 0 3px 8px rgba(0,0,0,0.5); letter-spacing: 1.5px; height: 44px; display: flex; align-items: center; justify-content: center; min-width: 55px; flex-shrink: 0; }
 
-        #cameraFlashOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.1s ease-out; }
+        #cameraFlashOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.08s ease-out; }
 
         .filter-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
         .filter-scroll::-webkit-scrollbar { display: none; }
@@ -99,7 +97,7 @@
 
         .recent-photos-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; min-height: 40px; align-items: center; }
         .recent-photos-scroll::-webkit-scrollbar { display: none; }
-        .thumbnail-item { width: 32px; height: 42px; border-radius: 6px; object-fit: cover; border: 1.5px solid var(--text-light); flex-shrink: 0; animation: fadeIn 0.3s ease; }
+        .thumbnail-item { width: 32px; height: 42px; border-radius: 6px; object-fit: cover; border: 1.5px solid var(--text-light); flex-shrink: 0; animation: fadeIn 0.25s ease; }
 
         @keyframes fadeIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
 
@@ -165,7 +163,6 @@
             </div>
 
             <div class="camera-viewfinder" id="cameraViewfinder">
-                <div class="upload-status-pill" id="uploadStatusPill">Mengunggah...</div>
                 <div id="cameraFlashOverlay"></div>
                 <div class="viewfinder-corner corner-tl"></div>
                 <div class="viewfinder-corner corner-tr"></div>
@@ -228,8 +225,6 @@
         const rawEventParam = (urlParams.get('event') || '').trim();
         const eventId = rawEventParam;
         const storageScope = (rawEventParam || 'default_event').toLowerCase();
-
-        let isUploadingPhoto = false;
 
         function setStorageItem(key, val) {
             try {
@@ -307,8 +302,7 @@
                 statusLive: "🔴 ACARA SEDANG BERLANGSUNG",
                 statusEnded: "✨ ACARA TELAH BERAKHIR",
                 statusStarting: "KAMERA AKAN TERBUKA DALAM:",
-                readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!",
-                uploadingMsg: "Mengunggah foto..."
+                readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!"
             },
             en: {
                 hoursLbl: "Hours",
@@ -323,8 +317,7 @@
                 statusLive: "🔴 EVENT IS LIVE",
                 statusEnded: "✨ EVENT HAS ENDED",
                 statusStarting: "CAMERA OPENS IN:",
-                readyShoot: "Your name is saved. You can shoot when the event starts!",
-                uploadingMsg: "Uploading photo..."
+                readyShoot: "Your name is saved. You can shoot when the event starts!"
             }
         };
 
@@ -537,23 +530,13 @@
             badge.innerText = deviceRemainingQuota;
 
             const shutterBtn = document.getElementById('btnShutter');
-            if (deviceRemainingQuota <= 0 || isUploadingPhoto) {
+            if (deviceRemainingQuota <= 0) {
                 shutterBtn.disabled = true;
                 shutterBtn.style.opacity = '0.5';
             } else {
                 shutterBtn.disabled = false;
                 shutterBtn.style.opacity = '1';
             }
-        }
-
-        function setUploadIndicator(active) {
-            isUploadingPhoto = active;
-            const pill = document.getElementById('uploadStatusPill');
-            if (pill) {
-                pill.innerText = translations[currentLang].uploadingMsg;
-                pill.style.display = active ? 'block' : 'none';
-            }
-            perbaruiTampilanKuota();
         }
 
         async function simpanNamaTamu() {
@@ -801,8 +784,30 @@
             return imageUrl;
         }
 
-        async function ambilFoto() {
-            if (deviceRemainingQuota <= 0 || isUploadingPhoto) return;
+        function prosesUnggahLatarBelakang(blob, base64Pure, dataUrl, filterUsedSnapshot) {
+            (async () => {
+                try {
+                    const uploadedUrl = await unggahKeImgBB(blob, base64Pure);
+                    await db.collection('events').doc(eventId).collection('photos').add({
+                        guestName: guestName || "Tamu",
+                        deviceId: deviceId,
+                        url: uploadedUrl,
+                        imageUrl: uploadedUrl,
+                        filterUsed: filterUsedSnapshot,
+                        uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    tambahThumbnailKeLayar(dataUrl);
+                } catch (err) {
+                    console.error("Upload gagal, mengembalikan sisa kuota:", err);
+                    deviceRemainingQuota = Math.min(totalPhotoLimit, deviceRemainingQuota + 1);
+                    setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
+                    perbaruiTampilanKuota();
+                }
+            })();
+        }
+
+        function ambilFoto() {
+            if (deviceRemainingQuota <= 0) return;
 
             const video = document.getElementById('cameraVideo');
             const canvas = document.getElementById('cameraCanvas');
@@ -844,44 +849,23 @@
             }
             ctx.restore();
 
-            terapkanFilterKePixels(ctx, TARGET_WIDTH, TARGET_HEIGHT, activeFilterClass);
+            const filterUsedSnapshot = activeFilterClass;
+            terapkanFilterKePixels(ctx, TARGET_WIDTH, TARGET_HEIGHT, filterUsedSnapshot);
 
             const flash = document.getElementById('cameraFlashOverlay');
             flash.style.opacity = '0.7';
-            setTimeout(() => { flash.style.opacity = '0'; }, 80);
+            setTimeout(() => { flash.style.opacity = '0'; }, 70);
 
             const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
             const base64Pure = dataUrl.split(',')[1] || '';
-            const blob = await new Promise((resolve) => {
-                canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY);
-            });
 
-            const previousQuota = deviceRemainingQuota;
             deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
             setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
             perbaruiTampilanKuota();
-            setUploadIndicator(true);
 
-            try {
-                const uploadedUrl = await unggahKeImgBB(blob, base64Pure);
-                await db.collection('events').doc(eventId).collection('photos').add({
-                    guestName: guestName || "Tamu",
-                    deviceId: deviceId,
-                    url: uploadedUrl,
-                    imageUrl: uploadedUrl,
-                    filterUsed: activeFilterClass,
-                    uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
-
-                tambahThumbnailKeLayar(dataUrl);
-            } catch (err) {
-                console.error("Upload gagal, mengembalikan sisa kuota:", err);
-                deviceRemainingQuota = previousQuota;
-                setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
-                perbaruiTampilanKuota();
-            } finally {
-                setUploadIndicator(false);
-            }
+            canvas.toBlob((blob) => {
+                prosesUnggahLatarBelakang(blob, base64Pure, dataUrl, filterUsedSnapshot);
+            }, 'image/jpeg', JPEG_QUALITY);
         }
 
         function tambahThumbnailKeLayar(url) {
