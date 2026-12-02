@@ -142,6 +142,8 @@
         .filter-cinematic { filter: contrast(1.2) saturate(0.8) hue-rotate(180deg) brightness(0.95); }
         .filter-mono { filter: grayscale(100%) contrast(1.2); }
 
+        #testVideo.mirror-front { transform: scaleX(-1); -webkit-transform: scaleX(-1); transform-origin: center center; }
+
         .filter-scroll-container { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 8px; scroll-behavior: smooth; max-width: 100%; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
         .filter-scroll-container::-webkit-scrollbar { height: 5px; }
         .filter-scroll-container::-webkit-scrollbar-thumb { background: rgba(242, 206, 174, 0.25); border-radius: 3px; }
@@ -940,6 +942,18 @@
         let activeFilterClass = 'filter-original';
         let currentFacingMode = 'user';
 
+        function terapkanMirrorTestVideo() {
+            const video = document.getElementById('testVideo');
+            if (!video) return;
+            video.className = activeFilterClass;
+            if (currentFacingMode === 'user') {
+                video.classList.add('mirror-front');
+                video.style.transform = 'scaleX(-1)';
+            } else {
+                video.style.transform = 'scaleX(1)';
+            }
+        }
+
         function resetHargaPaket() {
             document.getElementById('appliedVoucherCode').value = '';
             document.getElementById('appliedVoucherDiscount').value = '0';
@@ -1052,6 +1066,7 @@
         }
 
         async function bukaTestKameraModal(hiddenInputId) {
+            currentFacingMode = 'user';
             document.getElementById('activeTestHiddenId').value = hiddenInputId;
             const currentFilterKey = document.getElementById(hiddenInputId).value || 'original';
             
@@ -1067,6 +1082,7 @@
             document.getElementById('btnRetakeTest').style.display = 'none';
 
             renderTestModalFilters(currentFilterKey);
+            terapkanMirrorTestVideo();
             await startTestCameraStream();
         }
 
@@ -1076,8 +1092,7 @@
             }
 
             const video = document.getElementById('testVideo');
-            video.className = '';
-            video.classList.add(activeFilterClass);
+            terapkanMirrorTestVideo();
 
             try {
                 activeStream = await navigator.mediaDevices.getUserMedia({ 
@@ -1085,6 +1100,7 @@
                     audio: false 
                 });
                 video.srcObject = activeStream;
+                terapkanMirrorTestVideo();
             } catch (err) {
                 showToast(currentLang === 'en' ? "Failed to access camera: " + err.message : "Gagal mengakses kamera: " + err.message);
             }
@@ -1092,6 +1108,7 @@
 
         function balikKameraTes() {
             currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+            terapkanMirrorTestVideo();
             startTestCameraStream();
         }
 
@@ -1115,9 +1132,7 @@
             const found = filterDatabase.find(f => f.key === key);
             if (found) {
                 activeFilterClass = found.class;
-                const video = document.getElementById('testVideo');
-                video.className = '';
-                video.classList.add(activeFilterClass);
+                terapkanMirrorTestVideo();
 
                 const targetHiddenId = document.getElementById('activeTestHiddenId').value;
                 if (targetHiddenId) {
@@ -1143,7 +1158,14 @@
             canvas.width = video.videoWidth || 640;
             canvas.height = video.videoHeight || 480;
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            ctx.save();
+            if (currentFacingMode === 'user') {
+                ctx.scale(-1, 1);
+                ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+            } else {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            }
+            ctx.restore();
             
             const dataUrl = canvas.toDataURL('image/jpeg');
             const resultImg = document.getElementById('testResultImg');
@@ -1160,6 +1182,7 @@
             document.getElementById('testResultContainer').style.display = 'none';
             document.getElementById('btnCaptureTest').style.display = 'block';
             document.getElementById('btnRetakeTest').style.display = 'none';
+            terapkanMirrorTestVideo();
         }
 
         function renderFilterPresets(containerId, hiddenInputId, selectedKey) {
