@@ -54,6 +54,8 @@
         
         .photo-wrapper { width: 100%; aspect-ratio: 3/4; background: #142238; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
         .photo-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+
+        .broken-photo-fallback { font-size: 0.78rem; color: var(--text-muted); text-align: center; padding: 12px; line-height: 1.4; }
         
         .photo-checkbox { position: absolute; top: 10px; left: 10px; width: 24px; height: 24px; accent-color: var(--accent); cursor: pointer; z-index: 10; display: none; pointer-events: none; }
         .gallery-grid.selecting .photo-checkbox { display: block; }
@@ -150,9 +152,27 @@
         const isAdmin = urlParams.get('admin') === 'true';
         const canManagePhotos = isOwner || isAdmin;
 
+        function isValidPhotoSrc(src) {
+            if (!src || typeof src !== 'string') return false;
+            const trimmed = src.trim();
+            if (trimmed.startsWith('data:image/')) {
+                const commaIdx = trimmed.indexOf(',');
+                return commaIdx > 0 && trimmed.slice(commaIdx + 1).length > 32;
+            }
+            return trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('blob:');
+        }
+
         function getPhotoSrc(p) {
             if (!p) return '';
-            return p.imageUrl || p.url || p.photoData || '';
+            const candidate = p.imageUrl || p.url || p.photoData || '';
+            return isValidPhotoSrc(candidate) ? candidate.trim() : '';
+        }
+
+        function handleBrokenImage(imgEl, fallbackId) {
+            if (!imgEl) return;
+            imgEl.style.display = 'none';
+            const fb = document.getElementById(fallbackId);
+            if (fb) fb.style.display = 'block';
         }
 
         function getAlbumStorageItem(key) {
@@ -275,14 +295,17 @@
                         grid.innerHTML = '';
                         globalPhotosList.forEach((p, index) => {
                             const waktu = p.uploadedAt ? new Date(p.uploadedAt.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Baru saja';
-                            const filterClass = p.filterUsed || 'filter-original';
                             const src = getPhotoSrc(p);
+                            const fallbackId = `broken-fb-${index}`;
 
                             grid.innerHTML += `
                                 <div class="photo-card" id="card-${index}" onclick="handleCardClick(${index})">
                                     <input type="checkbox" class="photo-checkbox" id="cb-${index}" data-index="${index}">
                                     <div class="photo-wrapper">
-                                        <img src="${src}" class="${filterClass}" alt="Foto Tamu" loading="lazy">
+                                        ${src
+                                            ? `<img src="${src}" alt="Foto Tamu" loading="lazy" onerror="handleBrokenImage(this, '${fallbackId}')"><div id="${fallbackId}" class="broken-photo-fallback" style="display:none;">⚠️ Data foto terpotong</div>`
+                                            : `<div class="broken-photo-fallback">⚠️ Foto tidak tersedia</div>`
+                                        }
                                     </div>
                                     <div class="photo-footer">
                                         <span class="guest-tag">👤 ${p.guestName || 'Tamu'}</span>
@@ -316,13 +339,14 @@
             const p = globalPhotosList[index];
             if (!p) return;
 
+            const src = getPhotoSrc(p);
+            if (!src) return;
+
             const waktu = p.uploadedAt ? new Date(p.uploadedAt.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Baru saja';
-            const filterClass = p.filterUsed || 'filter-original';
 
             const imgEl = document.getElementById('lightboxImg');
-            imgEl.src = getPhotoSrc(p);
+            imgEl.src = src;
             imgEl.className = '';
-            imgEl.classList.add(filterClass);
 
             document.getElementById('lightboxGuest').innerText = `👤 ${p.guestName || 'Tamu'}`;
             document.getElementById('lightboxTime').innerText = waktu;
@@ -427,7 +451,7 @@
                 });
                 await batch.commit();
                 alert("Foto terpilih berhasil dihapus.");
-                toggleSelectMode();
+                if (isSelectMode) toggleSelectMode();
             } catch (err) {
                 console.error("Gagal menghapus foto:", err);
                 alert("Gagal menghapus foto: " + err.message);
@@ -493,7 +517,7 @@
                 saveAs(content, zipFileName);
                 btn.innerText = oldText;
                 btn.disabled = false;
-                toggleSelectMode(); 
+                if (isSelectMode) toggleSelectMode(); 
             }).catch(err => {
                 alert("Gagal membuat file ZIP.");
                 btn.innerText = oldText;
