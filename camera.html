@@ -69,6 +69,8 @@
         .corner-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
         .corner-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
 
+        .upload-status-pill { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 15; background: rgba(28, 47, 77, 0.9); border: 1px solid var(--accent); color: var(--text-light); padding: 3px 10px; border-radius: 12px; font-size: 0.65rem; font-weight: 600; display: none; white-space: nowrap; }
+
         .zoom-controls { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 12; display: flex; align-items: center; gap: 6px; background: rgba(28, 47, 77, 0.85); border: 1px solid var(--border-color); padding: 3px 8px; border-radius: 20px; backdrop-filter: blur(6px); }
         .zoom-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--text-light); background: var(--card-bg); color: var(--text-light); font-weight: 700; font-size: 0.85rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s; }
         .zoom-btn:active { transform: scale(0.9); background: var(--accent); color: #1C2F4D; }
@@ -163,6 +165,7 @@
             </div>
 
             <div class="camera-viewfinder" id="cameraViewfinder">
+                <div class="upload-status-pill" id="uploadStatusPill">Mengunggah...</div>
                 <div id="cameraFlashOverlay"></div>
                 <div class="viewfinder-corner corner-tl"></div>
                 <div class="viewfinder-corner corner-tr"></div>
@@ -216,10 +219,17 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
+        const IMGBB_API_KEY = "e260099c988d57272862b5d72290e82b";
+        const JPEG_QUALITY = 0.85;
+        const TARGET_WIDTH = 900;
+        const TARGET_HEIGHT = 1200;
+
         const urlParams = new URLSearchParams(window.location.search);
         const rawEventParam = (urlParams.get('event') || '').trim();
         const eventId = rawEventParam;
         const storageScope = (rawEventParam || 'default_event').toLowerCase();
+
+        let isUploadingPhoto = false;
 
         function setStorageItem(key, val) {
             try {
@@ -297,7 +307,8 @@
                 statusLive: "🔴 ACARA SEDANG BERLANGSUNG",
                 statusEnded: "✨ ACARA TELAH BERAKHIR",
                 statusStarting: "KAMERA AKAN TERBUKA DALAM:",
-                readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!"
+                readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!",
+                uploadingMsg: "Mengunggah foto..."
             },
             en: {
                 hoursLbl: "Hours",
@@ -312,7 +323,8 @@
                 statusLive: "🔴 EVENT IS LIVE",
                 statusEnded: "✨ EVENT HAS ENDED",
                 statusStarting: "CAMERA OPENS IN:",
-                readyShoot: "Your name is saved. You can shoot when the event starts!"
+                readyShoot: "Your name is saved. You can shoot when the event starts!",
+                uploadingMsg: "Uploading photo..."
             }
         };
 
@@ -525,13 +537,23 @@
             badge.innerText = deviceRemainingQuota;
 
             const shutterBtn = document.getElementById('btnShutter');
-            if (deviceRemainingQuota <= 0) {
+            if (deviceRemainingQuota <= 0 || isUploadingPhoto) {
                 shutterBtn.disabled = true;
                 shutterBtn.style.opacity = '0.5';
             } else {
                 shutterBtn.disabled = false;
                 shutterBtn.style.opacity = '1';
             }
+        }
+
+        function setUploadIndicator(active) {
+            isUploadingPhoto = active;
+            const pill = document.getElementById('uploadStatusPill');
+            if (pill) {
+                pill.innerText = translations[currentLang].uploadingMsg;
+                pill.style.display = active ? 'block' : 'none';
+            }
+            perbaruiTampilanKuota();
         }
 
         async function simpanNamaTamu() {
@@ -713,8 +735,8 @@
                 activeStream = await navigator.mediaDevices.getUserMedia({
                     video: { 
                         facingMode: currentFacingMode,
-                        width: { ideal: 720 },
-                        height: { ideal: 960 }
+                        width: { ideal: 960 },
+                        height: { ideal: 1280 }
                     },
                     audio: false
                 });
@@ -749,22 +771,50 @@
             startCameraStream();
         }
 
+        async function unggahKeImgBB(blob, base64Pure) {
+            if (!IMGBB_API_KEY) {
+                throw new Error("IMGBB_API_KEY kosong");
+            }
+
+            const formData = new FormData();
+            if (blob) {
+                formData.append('image', blob, `memoir_${Date.now()}.jpg`);
+            } else {
+                formData.append('image', base64Pure);
+            }
+
+            const resp = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!resp.ok) {
+                throw new Error(`HTTP ImgBB error: ${resp.status}`);
+            }
+
+            const json = await resp.json();
+            const imageUrl = json?.data?.url || json?.data?.display_url;
+            if (!json?.success || !imageUrl) {
+                throw new Error("Respon ImgBB tidak valid");
+            }
+
+            return imageUrl;
+        }
+
         async function ambilFoto() {
-            if (deviceRemainingQuota <= 0) return;
+            if (deviceRemainingQuota <= 0 || isUploadingPhoto) return;
 
             const video = document.getElementById('cameraVideo');
             const canvas = document.getElementById('cameraCanvas');
             
-            const targetW = 480;
-            const targetH = 640;
-            canvas.width = targetW;
-            canvas.height = targetH;
+            canvas.width = TARGET_WIDTH;
+            canvas.height = TARGET_HEIGHT;
             const ctx = canvas.getContext('2d');
 
             const vWidth = video.videoWidth || 640;
             const vHeight = video.videoHeight || 480;
 
-            const targetRatio = targetW / targetH;
+            const targetRatio = TARGET_WIDTH / TARGET_HEIGHT;
             const srcRatio = vWidth / vHeight;
 
             let sx = 0, sy = 0, sWidth = vWidth, sHeight = vHeight;
@@ -788,35 +838,55 @@
             ctx.save();
             if (currentFacingMode === 'user') {
                 ctx.scale(-1, 1);
-                ctx.drawImage(video, sx, sy, sWidth, sHeight, -targetW, 0, targetW, targetH);
+                ctx.drawImage(video, sx, sy, sWidth, sHeight, -TARGET_WIDTH, 0, TARGET_WIDTH, TARGET_HEIGHT);
             } else {
-                ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
+                ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, TARGET_WIDTH, TARGET_HEIGHT);
             }
             ctx.restore();
 
-            terapkanFilterKePixels(ctx, targetW, targetH, activeFilterClass);
+            terapkanFilterKePixels(ctx, TARGET_WIDTH, TARGET_HEIGHT, activeFilterClass);
 
             const flash = document.getElementById('cameraFlashOverlay');
             flash.style.opacity = '0.7';
             setTimeout(() => { flash.style.opacity = '0'; }, 80);
 
+            const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+            const base64Pure = dataUrl.split(',')[1] || '';
+            const blob = await new Promise((resolve) => {
+                canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY);
+            });
+
             deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
             setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
-            perbaruiTampilanKuota();
-
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
             tambahThumbnailKeLayar(dataUrl);
+            setUploadIndicator(true);
 
             try {
+                const uploadedUrl = await unggahKeImgBB(blob, base64Pure);
                 await db.collection('events').doc(eventId).collection('photos').add({
                     guestName: guestName || "Tamu",
                     deviceId: deviceId,
-                    imageUrl: dataUrl,
-                    filterUsed: 'filter-original',
+                    url: uploadedUrl,
+                    imageUrl: uploadedUrl,
+                    filterUsed: activeFilterClass,
                     uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
             } catch (err) {
-                console.error("Gagal menyimpan foto:", err);
+                console.error("Gagal mengunggah ke ImgBB / menyimpan foto:", err);
+                try {
+                    await db.collection('events').doc(eventId).collection('photos').add({
+                        guestName: guestName || "Tamu",
+                        deviceId: deviceId,
+                        url: dataUrl,
+                        imageUrl: dataUrl,
+                        filterUsed: activeFilterClass,
+                        uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                } catch (fsErr) {
+                    console.error("Gagal menyimpan fallback ke Firestore:", fsErr);
+                }
+            } finally {
+                setUploadIndicator(false);
             }
         }
 
