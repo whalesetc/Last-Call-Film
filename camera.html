@@ -88,6 +88,8 @@
 
         .quota-counter-box { background: var(--mahogany); border: 1.5px solid var(--accent); padding: 4px 10px; border-radius: 10px; font-size: 1.3rem; font-weight: 800; color: var(--text-light); font-variant-numeric: tabular-nums; box-shadow: 0 3px 8px rgba(0,0,0,0.5); letter-spacing: 1.5px; height: 44px; display: flex; align-items: center; justify-content: center; min-width: 55px; flex-shrink: 0; }
 
+        .sync-status-bar { font-size: 0.65rem; color: var(--accent); text-align: center; min-height: 16px; }
+
         #cameraFlashOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.08s ease-out; }
 
         .filter-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
@@ -188,6 +190,7 @@
                     <div class="quota-counter-box" id="quotaBadgeText">--</div>
                 </div>
 
+                <div class="sync-status-bar" id="syncStatusText"></div>
                 <div class="recent-photos-scroll" id="recentPhotosContainer"></div>
             </div>
         </div>
@@ -216,9 +219,10 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const JPEG_QUALITY = 0.78;
-        const TARGET_WIDTH = 720;
-        const TARGET_HEIGHT = 960;
+        const JPEG_QUALITY = 0.66;
+        const TARGET_WIDTH = 600;
+        const TARGET_HEIGHT = 800;
+        const MAX_FIRESTORE_DATAURL_CHARS = 780000;
 
         const urlParams = new URLSearchParams(window.location.search);
         const rawEventParam = (urlParams.get('event') || '').trim();
@@ -287,6 +291,10 @@
         let totalPhotoLimit = 36;
         let deviceRemainingQuota = 36;
 
+        let pendingRetryQueue = [];
+        let isFlushingQueue = false;
+        let retryTimer = null;
+
         let currentLang = 'id';
         const translations = {
             id: {
@@ -333,6 +341,30 @@
             { key: "cinematic", name: "Cinematic", class: "filter-cinematic" },
             { key: "mono", name: "B&W", class: "filter-mono" }
         ];
+
+        function updateSyncStatus(msg) {
+            const el = document.getElementById('syncStatusText');
+            if (el) el.innerText = msg || '';
+        }
+
+        function loadRetryQueueFromStorage() {
+            const raw = getStorageItem(`tlc_retry_queue_${storageScope}`);
+            if (!raw) return [];
+            try {
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRetryQueueToStorage() {
+            try {
+                window.localStorage.setItem(`tlc_retry_queue_${storageScope}`, JSON.stringify(pendingRetryQueue));
+            } catch (e) {
+                // Jika kuota localStorage penuh, antrean tetap aktif di memori sesi ini
+            }
+        }
 
         function clampByte(val) {
             return Math.max(0, Math.min(255, Math.round(val)));
@@ -459,6 +491,11 @@
             if (currentEventData) updateEventStatusDisplay(currentEventData);
         }
 
+        function simpanKuotaLokal() {
+            if (isUnlimitedPhotoLimit) return;
+            setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
+        }
+
         function muatKuotaPerangkat(limitBawaan) {
             if (isUnlimitedPhotoLimit) {
                 deviceRemainingQuota = 9999;
@@ -469,11 +506,89 @@
             const savedQuota = getStorageItem(quotaKey);
             if (savedQuota === null || savedQuota === '' || Number.isNaN(parseInt(savedQuota, 10))) {
                 deviceRemainingQuota = limitBawaan;
-                setStorageItem(quotaKey, String(deviceRemainingQuota));
+                simpanKuotaLokal();
             } else {
-                deviceRemainingQuota = Math.max(0, parseInt(savedQuota, 10));
+                deviceRemainingQuota = Math.max(0, Math.min(limitBawaan, parseInt(savedQuota, 10)));
             }
             perbaruiTampilanKuota();
+        }
+
+        function perbaruiTampilanKuota() {
+            const badge = document.getElementById('quotaBadgeText');
+            const shutterBtn = document.getElementById('btnShutter');
+
+            if (isUnlimitedPhotoLimit) {
+                badge.innerText = '∞';
+                shutterBtn.disabled = false;
+                shutterBtn.style.opacity = '1';
+                return;
+            }
+
+            const effectiveRemaining = Math.max(0, deviceRemainingQuota - pendingRetryQueue.length);
+            badge.innerText = effectiveRemaining;
+            if (effectiveRemaining <= 0) {
+                shutterBtn.disabled = true;
+                shutterBtn.style.opacity = '0.5';
+            } else {
+                shutterBtn.disabled = false;
+                shutterBtn.style.opacity = '1';
+            }
+        }
+
+        async function writePhotoDocToFirestore(item) {
+            const docRef = db.collection('events').doc(eventId).collection('photos').doc(item.photoId);
+            await docRef.set({
+                guestName: item.guestName || "Tamu",
+                deviceId: item.deviceId,
+                url: item.dataUrl,
+                imageUrl: item.dataUrl,
+                filterUsed: 'filter-original',
+                uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+        }
+
+        async function flushRetryQueue() {
+            if (isFlushingQueue || !eventId || pendingRetryQueue.length === 0) return;
+            isFlushingQueue = true;
+
+            try {
+                while (pendingRetryQueue.length > 0) {
+                    const currentItem = pendingRetryQueue[0];
+                    updateSyncStatus(currentLang === 'en'
+                        ? `Syncing ${pendingRetryQueue.length} queued photo(s)...`
+                        : `Mengirim ulang ${pendingRetryQueue.length} foto tertunda...`);
+
+                    await writePhotoDocToFirestore(currentItem);
+
+                    if (!isUnlimitedPhotoLimit && currentItem.consumesQuota) {
+                        deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
+                        simpanKuotaLokal();
+                    }
+
+                    pendingRetryQueue.shift();
+                    saveRetryQueueToStorage();
+                    perbaruiTampilanKuota();
+                }
+
+                updateSyncStatus('');
+            } catch (err) {
+                console.warn("Retry queue masih tertunda:", err);
+                updateSyncStatus(currentLang === 'en'
+                    ? `Offline/retry: ${pendingRetryQueue.length} photo(s) waiting (quota safe)`
+                    : `Menunggu jaringan: ${pendingRetryQueue.length} foto diantrekan (kuota aman)`);
+                scheduleRetryQueue();
+            } finally {
+                isFlushingQueue = false;
+                perbaruiTampilanKuota();
+            }
+        }
+
+        function scheduleRetryQueue() {
+            if (retryTimer) clearTimeout(retryTimer);
+            if (pendingRetryQueue.length === 0) return;
+            retryTimer = setTimeout(() => {
+                flushRetryQueue();
+            }, 3500);
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -482,10 +597,16 @@
                 return;
             }
 
+            pendingRetryQueue = loadRetryQueueFromStorage();
+
             guestName = (getStorageItem(`tlc_guest_name_${storageScope}`) || '').trim();
             if (guestName) {
                 document.getElementById('guestNameModal').style.display = 'none';
             }
+
+            window.addEventListener('online', () => {
+                flushRetryQueue();
+            });
 
             try {
                 const doc = await db.collection('events').doc(eventId).get();
@@ -520,6 +641,10 @@
                 renderFilterPills(currentEventData.defaultFilter || 'original');
                 inisialisasiCountdownLogic(currentEventData);
 
+                if (pendingRetryQueue.length > 0) {
+                    flushRetryQueue();
+                }
+
                 if (!guestName) {
                     document.getElementById('guestNameModal').style.display = 'flex';
                 } else {
@@ -531,27 +656,6 @@
                 console.error(err);
             }
         });
-
-        function perbaruiTampilanKuota() {
-            const badge = document.getElementById('quotaBadgeText');
-            const shutterBtn = document.getElementById('btnShutter');
-
-            if (isUnlimitedPhotoLimit) {
-                badge.innerText = '∞';
-                shutterBtn.disabled = false;
-                shutterBtn.style.opacity = '1';
-                return;
-            }
-
-            badge.innerText = deviceRemainingQuota;
-            if (deviceRemainingQuota <= 0) {
-                shutterBtn.disabled = true;
-                shutterBtn.style.opacity = '0.5';
-            } else {
-                shutterBtn.disabled = false;
-                shutterBtn.style.opacity = '1';
-            }
-        }
 
         async function simpanNamaTamu() {
             const input = document.getElementById('inputGuestName').value.trim();
@@ -732,8 +836,8 @@
                 activeStream = await navigator.mediaDevices.getUserMedia({
                     video: { 
                         facingMode: currentFacingMode,
-                        width: { ideal: 960 },
-                        height: { ideal: 1280 }
+                        width: { ideal: 800 },
+                        height: { ideal: 1066 }
                     },
                     audio: false
                 });
@@ -768,27 +872,58 @@
             startCameraStream();
         }
 
-        function simpanFotoKeAlbumLangsung(dataUrl, filterUsedSnapshot) {
+        function encodeCanvasSafe(canvas) {
+            let quality = JPEG_QUALITY;
+            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+            while (dataUrl.length > MAX_FIRESTORE_DATAURL_CHARS && quality > 0.35) {
+                quality = Math.round((quality - 0.1) * 100) / 100;
+                dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            return dataUrl;
+        }
+
+        async function simpanFotoKeAlbumLangsung(dataUrl, consumesQuota) {
             if (!eventId || !dataUrl) return;
-            db.collection('events').doc(eventId).collection('photos').add({
+
+            const photoId = `p_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+            const payloadItem = {
+                photoId,
                 guestName: guestName || "Tamu",
                 deviceId: deviceId,
-                url: dataUrl,
-                imageUrl: dataUrl,
-                filterUsed: filterUsedSnapshot,
-                uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }).catch((err) => {
-                console.error("Gagal menyimpan foto ke album, mengembalikan kuota:", err);
-                if (!isUnlimitedPhotoLimit) {
-                    deviceRemainingQuota = Math.min(totalPhotoLimit, deviceRemainingQuota + 1);
-                    setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
-                    perbaruiTampilanKuota();
+                dataUrl: dataUrl,
+                consumesQuota: consumesQuota
+            };
+
+            try {
+                updateSyncStatus(currentLang === 'en' ? "Saving photo..." : "Menyimpan foto...");
+                await writePhotoDocToFirestore(payloadItem);
+
+                if (!isUnlimitedPhotoLimit && consumesQuota) {
+                    deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
+                    simpanKuotaLokal();
                 }
-            });
+
+                updateSyncStatus('');
+                perbaruiTampilanKuota();
+
+                if (pendingRetryQueue.length > 0) {
+                    flushRetryQueue();
+                }
+            } catch (err) {
+                console.error("Gagal menyimpan foto ke album, masuk antrean retry:", err);
+                pendingRetryQueue.push(payloadItem);
+                saveRetryQueueToStorage();
+                perbaruiTampilanKuota();
+                updateSyncStatus(currentLang === 'en'
+                    ? `Retrying upload (${pendingRetryQueue.length} queued)...`
+                    : `Mengulang pengiriman (${pendingRetryQueue.length} tertunda)...`);
+                scheduleRetryQueue();
+            }
         }
 
         function ambilFoto() {
-            if (!isUnlimitedPhotoLimit && deviceRemainingQuota <= 0) return;
+            const effectiveRemaining = isUnlimitedPhotoLimit ? 9999 : Math.max(0, deviceRemainingQuota - pendingRetryQueue.length);
+            if (!isUnlimitedPhotoLimit && effectiveRemaining <= 0) return;
 
             const video = document.getElementById('cameraVideo');
             const canvas = document.getElementById('cameraCanvas');
@@ -837,17 +972,11 @@
             flash.style.opacity = '0.7';
             setTimeout(() => { flash.style.opacity = '0'; }, 70);
 
-            const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
-
+            const dataUrl = encodeCanvasSafe(canvas);
             tambahThumbnailKeLayar(dataUrl);
 
-            if (!isUnlimitedPhotoLimit) {
-                deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
-                setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
-                perbaruiTampilanKuota();
-            }
-
-            simpanFotoKeAlbumLangsung(dataUrl, filterUsedSnapshot);
+            const consumesQuota = !isUnlimitedPhotoLimit;
+            simpanFotoKeAlbumLangsung(dataUrl, consumesQuota);
         }
 
         function tambahThumbnailKeLayar(url) {
