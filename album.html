@@ -100,7 +100,7 @@
         </div>
         <div class="header-actions">
             <a href="camera.html" class="btn-custom" id="btnBack">&larr; Kamera</a>
-            <a href="https://thelastcallfilm.my.id/Tlcm-admprv.html" class="btn-custom" id="btnAdminBack" style="display: none;">🛡️ Panel Admin</a>
+            <a href="adminmc.html" class="btn-custom" id="btnAdminBack" style="display: none;">🛡️ Panel Admin</a>
             <button class="btn-custom btn-select-mode" id="btnToggleSelect" onclick="toggleSelectMode()">☑️ Pilih Foto</button>
             <button class="btn-danger-custom" id="btnDeleteSelected" style="display: none;" onclick="hapusFotoTerpilih()">🗑️ Hapus Terpilih</button>
             <button class="btn-primary-custom" id="btnDownloadSelected" style="display: none;" onclick="unduhFotoTerpilih()">Unduh Terpilih (.zip)</button>
@@ -189,7 +189,7 @@
 
             const btnAdminBack = document.getElementById('btnAdminBack');
             if (btnAdminBack) {
-                btnAdminBack.href = "https://thelastcallfilm.my.id/Tlcm-admprv.html";
+                btnAdminBack.href = "adminmc.html";
                 btnAdminBack.style.display = isAdmin ? 'inline-flex' : 'none';
             }
 
