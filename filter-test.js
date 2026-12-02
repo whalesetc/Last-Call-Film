@@ -1,8 +1,13 @@
 (function () {
-    if (document.getElementById('filterTestModal')) return;
+    const existingModal = document.getElementById('filterTestModal');
+    if (existingModal) existingModal.remove();
 
     const styleEl = document.createElement('style');
     styleEl.textContent = `
+        #filterTestModal .front-cam-mirror {
+            transform: scaleX(-1) !important;
+            -webkit-transform: scaleX(-1) !important;
+        }
         .test-filter-btn {
             background: #400D01;
             color: #F2CEAE;
@@ -34,23 +39,18 @@
 
     const modalEl = document.createElement('div');
     modalEl.id = 'filterTestModal';
-    modalEl.style.cssText = 'display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 1200; justify-content: center; align-items: center; padding: 14px;';
+    modalEl.style.cssText = 'display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 9999; justify-content: center; align-items: center; padding: 14px;';
     modalEl.innerHTML = `
         <div style="width: 100%; max-width: 390px; background: #1C2F4D; border: 1.5px solid rgba(147,174,191,0.45); border-radius: 16px; padding: 16px; color: #F2CEAE; box-shadow: 0 14px 36px rgba(0,0,0,0.75);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h3 style="font-size: 1rem; font-weight: 700; margin: 0;">Uji Coba Filter Kamera</h3>
-                <div style="display: flex; gap: 6px; align-items: center;">
-                    <button type="button" id="btnTestFlipCamera" style="background: rgba(64,13,1,0.85); color: #F2CEAE; border: 1px solid rgba(147,174,191,0.45); border-radius: 8px; padding: 5px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">
-                        🔄 Kamera
-                    </button>
-                    <button type="button" id="btnTestCloseModal" style="background: transparent; color: #F2CEAE; border: none; font-size: 1.1rem; cursor: pointer; padding: 2px 6px;">
-                        ✕
-                    </button>
-                </div>
+                <h3 style="font-size: 1rem; font-weight: 700; margin: 0;">Uji Coba Filter Kamera Depan</h3>
+                <button type="button" id="btnTestCloseModal" style="background: transparent; color: #F2CEAE; border: none; font-size: 1.1rem; cursor: pointer; padding: 2px 6px;">
+                    ✕
+                </button>
             </div>
 
             <div id="testCameraBox" style="width: 100%; aspect-ratio: 3 / 4; max-height: 46vh; background: #0e1828; border-radius: 12px; overflow: hidden; position: relative; border: 2px solid #400D01; margin-bottom: 10px;">
-                <video id="testCameraVideo" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover; transform-origin: center center;"></video>
+                <video id="testCameraVideo" autoplay playsinline muted class="front-cam-mirror filter-original" style="width: 100%; height: 100%; object-fit: cover; transform-origin: center center;"></video>
                 <img id="testCapturedPreview" alt="Hasil Uji Coba" style="display: none; width: 100%; height: 100%; object-fit: cover;">
                 <canvas id="testCameraCanvas" style="display: none;"></canvas>
             </div>
@@ -82,7 +82,6 @@
     document.body.appendChild(modalEl);
 
     let testStream = null;
-    let testFacingMode = 'user';
     let testActiveFilter = 'filter-original';
 
     function clampByteTest(val) {
@@ -198,16 +197,13 @@
         ctx.putImageData(imgData, 0, 0);
     }
 
-    function terapkanMirrorUjiCoba() {
+    function terapkanMirrorKameraDepan() {
         const video = document.getElementById('testCameraVideo');
         if (!video) return;
-        video.className = '';
-        video.classList.add(testActiveFilter);
-        const mirrorScaleX = testFacingMode === 'user' ? -1 : 1;
-        video.style.transform = `scale(${mirrorScaleX}, 1)`;
+        video.className = `front-cam-mirror ${testActiveFilter}`;
     }
 
-    async function mulaiKameraUjiCoba() {
+    async function mulaiKameraDepanUjiCoba() {
         if (testStream) {
             testStream.getTracks().forEach(track => track.stop());
             testStream = null;
@@ -218,35 +214,37 @@
         if (previewImg) previewImg.style.display = 'none';
         if (video) video.style.display = 'block';
 
-        terapkanMirrorUjiCoba();
+        terapkanMirrorKameraDepan();
 
         try {
             testStream = await navigator.mediaDevices.getUserMedia({
                 video: {
-                    facingMode: testFacingMode,
+                    facingMode: 'user',
                     width: { ideal: 960 },
                     height: { ideal: 1280 }
                 },
                 audio: false
             });
             video.srcObject = testStream;
+            terapkanMirrorKameraDepan();
         } catch (err) {
             try {
                 testStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: testFacingMode },
+                    video: { facingMode: 'user' },
                     audio: false
                 });
                 video.srcObject = testStream;
+                terapkanMirrorKameraDepan();
             } catch (fallbackErr) {
-                alert("Gagal mengakses kamera uji coba: " + fallbackErr.message);
+                alert("Gagal mengakses kamera depan: " + fallbackErr.message);
             }
         }
     }
 
-    function bukaModalUjiCobaFilter(initialFacingMode = 'user') {
-        testFacingMode = initialFacingMode;
+    function bukaModalUjiCobaFilter() {
         modalEl.style.display = 'flex';
-        mulaiKameraUjiCoba();
+        terapkanMirrorKameraDepan();
+        mulaiKameraDepanUjiCoba();
     }
 
     function tutupModalUjiCobaFilter() {
@@ -257,14 +255,9 @@
         }
     }
 
-    function balikKameraUjiCoba() {
-        testFacingMode = testFacingMode === 'user' ? 'environment' : 'user';
-        mulaiKameraUjiCoba();
-    }
-
     function pilihFilterUjiCoba(filterClassName, btnEl) {
         testActiveFilter = filterClassName;
-        terapkanMirrorUjiCoba();
+        terapkanMirrorKameraDepan();
 
         document.querySelectorAll('.test-filter-btn').forEach(b => b.classList.remove('active'));
         if (btnEl) btnEl.classList.add('active');
@@ -305,12 +298,8 @@
         }
 
         ctx.save();
-        if (testFacingMode === 'user') {
-            ctx.scale(-1, 1);
-            ctx.drawImage(video, sx, sy, sWidth, sHeight, -targetW, 0, targetW, targetH);
-        } else {
-            ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
-        }
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, sx, sy, sWidth, sHeight, -targetW, 0, targetW, targetH);
         ctx.restore();
 
         terapkanFilterPikselUjiCoba(ctx, targetW, targetH, testActiveFilter);
@@ -322,7 +311,6 @@
         video.style.display = 'none';
     }
 
-    document.getElementById('btnTestFlipCamera').addEventListener('click', balikKameraUjiCoba);
     document.getElementById('btnTestCloseModal').addEventListener('click', tutupModalUjiCobaFilter);
     document.getElementById('btnTestTutupBawah').addEventListener('click', tutupModalUjiCobaFilter);
     document.getElementById('btnTestAmbilFoto').addEventListener('click', ambilFotoUjiCoba);
@@ -335,5 +323,4 @@
 
     window.bukaModalUjiCobaFilter = bukaModalUjiCobaFilter;
     window.tutupModalUjiCobaFilter = tutupModalUjiCobaFilter;
-    window.balikKameraUjiCoba = balikKameraUjiCoba;
 })();
