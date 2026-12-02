@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Last Call Film • Super Admin Dashboard</title>
+    <title>memoircam.web.id • Super Admin Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
     
     <!-- FIREBASE SDK -->
@@ -12,71 +12,125 @@
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore-compat.js"></script>
 
     <style>
-        :root { --bg-dark: #12110f; --card-bg: rgba(255, 255, 255, 0.03); --border: rgba(255,255,255,0.1); --text-light: #ffffff; --accent: #6ee7b7; --warning: #f59e0b; --danger: #ef4444; }
+        :root { 
+            --bg-dark: #1C2F4D; 
+            --card-bg: #400D01; 
+            --border: rgba(147, 174, 191, 0.45); 
+            --text-light: #F2CEAE; 
+            --text-muted: rgba(242, 206, 174, 0.72);
+            --accent: #D48D91; 
+            --secondary-accent: #93AEBF;
+            --warning: #f59e0b; 
+            --danger: #ef4444; 
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
         body { background-color: var(--bg-dark); color: var(--text-light); min-height: 100vh; padding: 30px 20px; }
         .font-serif { font-family: 'Playfair Display', serif; }
-        .container { max-width: 1200px; margin: 0 auto; }
+        .container { max-width: 1200px; margin: 0 auto; display: none; }
+        .container.visible { display: block; }
 
-        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
-        .btn-logout { background: transparent; border: 1px solid var(--border); color: #fff; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+        .login-gate {
+            max-width: 440px;
+            width: 100%;
+            margin: 64px auto;
+            padding: 28px 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 14px 35px rgba(0,0,0,0.5);
+        }
+        .login-gate h2 { font-size: 1.5rem; margin-bottom: 10px; color: var(--text-light); }
+        .login-gate p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+        .btn-google-login {
+            width: 100%;
+            background: var(--accent);
+            color: #1C2F4D;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-google-login:hover { background: #dfa0a4; }
+        .gate-error { margin-top: 12px; font-size: 0.82rem; color: var(--accent); min-height: 18px; }
+
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 20px; gap: 15px; flex-wrap: wrap; }
+        .btn-logout { background: transparent; border: 1px solid var(--border); color: var(--text-light); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+        .btn-logout:hover { border-color: var(--accent); background: rgba(64, 13, 1, 0.5); }
 
         /* Navigation Tabs */
         .nav-tabs { display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 12px; overflow-x: auto; }
-        .nav-tab { background: transparent; border: 1px solid var(--border); color: rgba(255,255,255,0.6); padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.9rem; white-space: nowrap; transition: 0.2s; }
-        .nav-tab.active { background: #fff; color: #000; font-weight: 700; border-color: #fff; }
+        .nav-tab { background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.9rem; white-space: nowrap; transition: 0.2s; }
+        .nav-tab.active { background: var(--secondary-accent); color: #1C2F4D; font-weight: 700; border-color: var(--secondary-accent); }
 
         /* Cards Summary */
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 30px; }
         .stat-card { background: var(--card-bg); border: 1px solid var(--border); padding: 20px; border-radius: 12px; }
-        .stat-card h4 { font-size: 0.85rem; color: rgba(255,255,255,0.6); font-weight: 400; margin-bottom: 8px; }
-        .stat-card .val { font-size: 1.8rem; font-weight: 700; }
+        .stat-card h4 { font-size: 0.85rem; color: var(--text-muted); font-weight: 400; margin-bottom: 8px; }
+        .stat-card .val { font-size: 1.8rem; font-weight: 700; color: var(--text-light); }
 
         /* Table Design */
         .tab-content { display: none; }
         .tab-content.active { display: block; }
         
-        .table-container { width: 100%; overflow-x: auto; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; }
+        .table-container { width: 100%; overflow-x: auto; background: rgba(64, 13, 1, 0.85); border: 1px solid var(--border); border-radius: 12px; }
         table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
-        th { background: rgba(255,255,255,0.05); padding: 15px; border-bottom: 1px solid var(--border); color: rgba(255,255,255,0.6); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
-        td { padding: 15px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        th { background: rgba(28, 47, 77, 0.92); padding: 15px; border-bottom: 1px solid var(--border); color: var(--text-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
+        td { padding: 15px; border-bottom: 1px solid rgba(147, 174, 191, 0.2); vertical-align: middle; color: var(--text-light); }
 
         /* Interactive Event Title */
-        .clickable-title { color: #fff; text-decoration: none; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .clickable-title { color: var(--text-light); text-decoration: none; font-weight: 600; cursor: pointer; transition: 0.2s; }
         .clickable-title:hover { color: var(--accent); text-decoration: underline; }
 
         /* Status Badge */
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
         .badge-pending { background: rgba(245, 158, 11, 0.2); color: var(--warning); border: 1px solid var(--warning); }
-        .badge-active { background: rgba(110, 231, 183, 0.2); color: var(--accent); border: 1px solid var(--accent); }
+        .badge-active { background: rgba(147, 174, 191, 0.25); color: var(--secondary-accent); border: 1px solid var(--secondary-accent); }
         .badge-inactive { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
 
         /* Action Buttons */
         .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
-        .btn-act { padding: 6px 12px; border-radius: 6px; border: none; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .btn-act.activate { background: var(--accent); color: #000; }
-        .btn-act.cancel { background: var(--warning); color: #000; }
+        .btn-act { padding: 6px 12px; border-radius: 6px; border: none; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .btn-act.activate { background: var(--accent); color: #1C2F4D; }
+        .btn-act.cancel { background: var(--warning); color: #1C2F4D; }
         .btn-act.delete { background: var(--danger); color: #fff; }
 
         /* Modal Details & Member */
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 999; justify-content: center; align-items: center; padding: 20px; }
-        .modal-content { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 480px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
-        .modal-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
-        .modal-row span:first-child { color: rgba(255,255,255,0.6); }
-        .modal-row span:last-child { font-weight: 600; text-align: right; }
-        .modal-input { width: 100%; padding: 12px; margin: 10px 0 15px 0; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: #fff; outline: none; }
+        .modal-content { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 480px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); color: var(--text-light); }
+        .modal-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(147, 174, 191, 0.2); font-size: 0.9rem; }
+        .modal-row span:first-child { color: var(--text-muted); }
+        .modal-row span:last-child { font-weight: 600; text-align: right; color: var(--text-light); }
+        .modal-input { width: 100%; padding: 12px; margin: 10px 0 15px 0; border-radius: 8px; border: 1px solid var(--border); background: rgba(64, 13, 1, 0.65); color: var(--text-light); outline: none; }
+        .modal-input:focus { border-color: var(--accent); }
     </style>
 </head>
 <body>
 
-    <div class="container">
+    <div class="login-gate" id="loginGate">
+        <h2 class="font-serif">Login Admin Wajib</h2>
+        <p>Masuk menggunakan akun Google admin untuk mengakses Super Admin Dashboard <strong>memoircam.web.id</strong>.</p>
+        <button type="button" class="btn-google-login" onclick="loginAdminGoogle()">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" style="width: 18px; height: 18px; background: #fff; border-radius: 50%; padding: 2px;">
+            Masuk dengan Google
+        </button>
+        <div class="gate-error" id="gateErrorText"></div>
+    </div>
+
+    <div class="container" id="adminDashboardContainer">
         <div class="header">
             <div>
-                <h1 class="font-serif" style="font-size: 2rem;">Data Pesanan & Member</h1>
-                <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-top: 4px;">Pantau pesanan, profil member, status akun, dan kelola voucher promo.</p>
+                <h1 class="font-serif" style="font-size: 2rem;">Data Pesanan & Member • memoircam.web.id</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">Pantau pesanan, profil member, status akun, dan kelola voucher promo.</p>
             </div>
             <div style="text-align: right;">
-                <p id="adminEmailText" style="font-size: 0.85rem; color: rgba(255,255,255,0.6); margin-bottom: 8px;">thelastcallfilm.co@gmail.com</p>
+                <p id="adminEmailText" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">-</p>
                 <button class="btn-logout" onclick="keluarAdmin()">Keluar</button>
             </div>
         </div>
@@ -103,7 +157,7 @@
         <!-- TABS NAVIGASI -->
         <div class="nav-tabs">
             <button class="nav-tab active" onclick="bukaTab('tabOrderan', this)">Menu Orderan</button>
-            <button class="nav-tab" onclick="bukaTab('tabUpgrade', this)">Request Upgrade ⏳ <span id="adminUpgradeBadge" style="background:var(--accent); color:#000; padding:2px 6px; border-radius:10px; font-size:0.7rem; font-weight:bold;">0</span></button>
+            <button class="nav-tab" onclick="bukaTab('tabUpgrade', this)">Request Upgrade ⏳ <span id="adminUpgradeBadge" style="background:var(--accent); color:#1C2F4D; padding:2px 6px; border-radius:10px; font-size:0.7rem; font-weight:bold;">0</span></button>
             <button class="nav-tab" onclick="bukaTab('tabVoucher', this)">Kelola Voucher</button>
             <button class="nav-tab" onclick="bukaTab('tabMember', this)">List Member</button>
             <button class="nav-tab" onclick="bukaTab('tabAktif', this)">Acara Aktif</button>
@@ -134,7 +188,7 @@
         <div id="tabUpgrade" class="tab-content">
             <div style="margin-bottom: 15px;">
                 <h3 class="font-serif" style="font-size: 1.2rem; margin-bottom: 5px;">Daftar Permintaan Upgrade Paket</h3>
-                <p style="color: rgba(255,255,255,0.6); font-size: 0.85rem;">Terima atau tolak permintaan kenaikan kuota/paket yang diajukan oleh customer.</p>
+                <p style="color: var(--text-muted); font-size: 0.85rem;">Terima atau tolak permintaan kenaikan kuota/paket yang diajukan oleh customer.</p>
             </div>
             <div class="table-container">
                 <table>
@@ -149,7 +203,7 @@
                         </tr>
                     </thead>
                     <tbody id="tbodyUpgrade">
-                        <tr><td colspan="6" style="text-align: center; color: #888;">Tidak ada request upgrade.</td></tr>
+                        <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Tidak ada request upgrade.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -163,19 +217,19 @@
                     <h3 class="font-serif" style="margin-bottom: 15px; font-size: 1.2rem; color: var(--accent);">🎟️ Buat Kode Voucher / Diskon Baru</h3>
                     <form id="voucherAdminForm" onsubmit="buatVoucherAdmin(event)">
                         <div style="margin-bottom: 15px;">
-                            <label style="font-size: 0.8rem; color: rgba(255,255,255,0.6); display: block; margin-bottom: 5px;">Kode Voucher (Contoh: TLCF50FREE)</label>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Kode Voucher (Contoh: MC50FREE)</label>
                             <input type="text" id="vAdminCode" class="modal-input" style="margin: 0; text-transform: uppercase;" required>
                         </div>
                         <div style="margin-bottom: 15px;">
-                            <label style="font-size: 0.8rem; color: rgba(255,255,255,0.6); display: block; margin-bottom: 5px;">Free Pax (Kuota Tamu Gratis, misal: 10, 50, atau 9999 untuk Unlimited)</label>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Free Pax (Kuota Tamu Gratis, misal: 10, 50, atau 9999 untuk Unlimited)</label>
                             <input type="number" id="vAdminFreePax" class="modal-input" style="margin: 0;" value="0" required>
                         </div>
                         <div style="margin-bottom: 15px;">
-                            <label style="font-size: 0.8rem; color: rgba(255,255,255,0.6); display: block; margin-bottom: 5px;">Diskon Persen (%) Khusus (Misal: 20 untuk diskon 20%)</label>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Diskon Persen (%) Khusus (Misal: 20 untuk diskon 20%)</label>
                             <input type="number" id="vAdminDiscount" class="modal-input" style="margin: 0;" min="0" max="100" value="0" required>
                         </div>
                         <div style="margin-bottom: 20px;">
-                            <label style="font-size: 0.8rem; color: rgba(255,255,255,0.6); display: block; margin-bottom: 5px;">Maksimal Pengguna / Akun (1 Kode = 1 Akun)</label>
+                            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 5px;">Maksimal Pengguna / Akun (1 Kode = 1 Akun)</label>
                             <input type="number" id="vAdminMaxUsage" class="modal-input" style="margin: 0;" value="1" min="1" required>
                         </div>
                         <button type="submit" class="btn-act activate" style="width: 100%; padding: 12px; font-size: 0.9rem;">Simpan & Aktifkan Voucher</button>
@@ -195,7 +249,7 @@
                             </tr>
                         </thead>
                         <tbody id="tbodyVoucher">
-                            <tr><td colspan="4" style="text-align: center; color: #888;">Memuat data voucher...</td></tr>
+                            <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Memuat data voucher...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -294,12 +348,12 @@
             <div class="modal-row"><span>Status Pesanan</span><span id="detStatus">-</span></div>
             <div class="modal-row"><span>Tanggal Order</span><span id="detCreatedAt">-</span></div>
             <div class="modal-row" style="border-bottom: none; flex-direction: column; gap: 6px; margin-top: 10px;">
-                <span style="color:#ccc;">Link Kamera Tamu:</span>
+                <span style="color:var(--text-muted);">Link Kamera Tamu:</span>
                 <a id="detCameraUrl" href="#" target="_blank" style="color: var(--accent); font-size: 0.8rem; word-break: break-all;">-</a>
             </div>
 
             <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
-                <button class="btn-act" onclick="tutupModalDetail()" style="background: rgba(255,255,255,0.1); color: #fff; padding: 10px 20px;">Tutup</button>
+                <button class="btn-act" onclick="tutupModalDetail()" style="background: rgba(147, 174, 191, 0.2); color: var(--text-light); padding: 10px 20px;">Tutup</button>
             </div>
         </div>
     </div>
@@ -308,20 +362,20 @@
     <div class="modal" id="modalMember">
         <div class="modal-content">
             <h3 class="font-serif" style="margin-bottom: 15px;">Tambah Member Baru</h3>
-            <label style="font-size: 0.8rem; color: #ccc;">Nama Member / Pemesan</label>
+            <label style="font-size: 0.8rem; color: var(--text-muted);">Nama Member / Pemesan</label>
             <input type="text" class="modal-input" id="mNama" placeholder="Contoh: Budi Santoso">
             
-            <label style="font-size: 0.8rem; color: #ccc;">Email Member</label>
+            <label style="font-size: 0.8rem; color: var(--text-muted);">Email Member</label>
             <input type="email" class="modal-input" id="mEmail" placeholder="budi@gmail.com">
 
-            <label style="font-size: 0.8rem; color: #ccc;">No. HP / WhatsApp</label>
+            <label style="font-size: 0.8rem; color: var(--text-muted);">No. HP / WhatsApp</label>
             <input type="tel" class="modal-input" id="mPhone" placeholder="081234567890">
 
-            <label style="font-size: 0.8rem; color: #ccc;">Kota</label>
-            <input type="text" class="modal-input" id="mCity" placeholder="Jakarta Selatan">
+            <label style="font-size: 0.8rem; color: var(--text-muted);">Kota</label>
+            <input type="text" class="modal-input" id="mCity" placeholder="Makassar">
 
             <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
-                <button class="btn-act" onclick="tutupModalMember()" style="background: rgba(255,255,255,0.1); color: #fff;">Batal</button>
+                <button class="btn-act" onclick="tutupModalMember()" style="background: rgba(147, 174, 191, 0.2); color: var(--text-light);">Batal</button>
                 <button class="btn-act activate" onclick="simpanMemberBaru()">Simpan Member</button>
             </div>
         </div>
@@ -337,15 +391,65 @@
             appId: "1:665352445108:web:3ae79656e3dfcb22254be1"
         };
         firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
         const db = firebase.firestore();
+
+        const ADMIN_EMAILS = [
+            "whalesetc@gmail.com",
+            "memoircam.co@gmail.com",
+            "chelsea.suhartanto07@gmail.com"
+        ];
 
         let allEvents = [];
         let manualMembers = [];
+        let listenersInitialized = false;
 
-        window.onload = async () => {
-            muatDataRealtime();
-            muatVoucherRealtime();
-        };
+        function isAllowedAdmin(user) {
+            if (!user || !user.email) return false;
+            const email = user.email.trim().toLowerCase();
+            return ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email);
+        }
+
+        function loginAdminGoogle() {
+            document.getElementById("gateErrorText").innerText = "";
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider).catch(err => {
+                document.getElementById("gateErrorText").innerText = "Gagal login: " + err.message;
+            });
+        }
+
+        auth.onAuthStateChanged(async (user) => {
+            const gate = document.getElementById("loginGate");
+            const dash = document.getElementById("adminDashboardContainer");
+            const emailLbl = document.getElementById("adminEmailText");
+            const errLbl = document.getElementById("gateErrorText");
+
+            if (!user) {
+                dash.classList.remove("visible");
+                gate.style.display = "block";
+                emailLbl.innerText = "-";
+                return;
+            }
+
+            if (!isAllowedAdmin(user)) {
+                dash.classList.remove("visible");
+                gate.style.display = "block";
+                emailLbl.innerText = "-";
+                errLbl.innerText = "Akun ini tidak terdaftar sebagai admin.";
+                await auth.signOut();
+                return;
+            }
+
+            gate.style.display = "none";
+            dash.classList.add("visible");
+            emailLbl.innerText = user.email || "-";
+
+            if (!listenersInitialized) {
+                listenersInitialized = true;
+                muatDataRealtime();
+                muatVoucherRealtime();
+            }
+        });
 
         function bukaTab(tabId, btn) {
             document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
@@ -368,7 +472,6 @@
         }
 
         function muatDataRealtime() {
-            // Realtime Listener untuk Events
             db.collection("events").onSnapshot(snap => {
                 allEvents = [];
                 let totalPendapatan = 0;
@@ -404,7 +507,6 @@
                 rendertabSoon();
             });
 
-            // Realtime Listener untuk Members
             db.collection("members").onSnapshot(snap => {
                 manualMembers = [];
                 snap.forEach(doc => {
@@ -423,7 +525,7 @@
                 tbody.innerHTML = '';
 
                 if(snap.empty) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #888;">Belum ada voucher aktif.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Belum ada voucher aktif.</td></tr>';
                     return;
                 }
 
@@ -495,10 +597,10 @@
                         <td>${dateStr}</td>
                         <td>
                             <a class="clickable-title" onclick="bukaModalDetail('${e.id}')">${pemesanName}</a><br>
-                            <span style="color:#888;">${e.eventType || ''} (Tgl: ${e.eventDate || '-'})</span>
+                            <span style="color:var(--text-muted);">${e.eventType || ''} (Tgl: ${e.eventDate || '-'})</span>
                         </td>
                         <td>${e.userEmail || '-'}</td>
-                        <td><b>${priceText}</b><br><span style="color:#888;">Paket: ${e.guestPhotoLimit || 15} Foto</span></td>
+                        <td><b>${priceText}</b><br><span style="color:var(--text-muted);">Paket: ${e.guestPhotoLimit || 15} Foto</span></td>
                         <td>${statusBadge}</td>
                         <td>
                             <div class="btn-group">
@@ -520,7 +622,7 @@
             let upgradeEvents = allEvents.filter(e => e.upgradePending === true);
 
             if(upgradeEvents.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #888;">Tidak ada request upgrade saat ini.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Tidak ada request upgrade saat ini.</td></tr>';
                 return;
             }
 
@@ -619,7 +721,7 @@
             document.getElementById('statTotalMembers').innerText = memberList.length;
 
             if (memberList.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888;">Belum ada member terdaftar.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada member terdaftar.</td></tr>';
                 return;
             }
 
@@ -647,7 +749,7 @@
                     ? (isSuspended 
                         ? `<button class="btn-act activate" onclick="toggleSuspendMember('${m.id}', false)">Buka Suspend</button>` 
                         : `<button class="btn-act cancel" onclick="toggleSuspendMember('${m.id}', true)">Suspend</button>`)
-                    : `<span style="color:#666; font-size:0.75rem;">Acara Lama</span>`;
+                    : `<span style="color:var(--text-muted); font-size:0.75rem;">Acara Lama</span>`;
 
                 let btnHapus = m.id 
                     ? `<button class="btn-act delete" onclick="hapusMemberManual('${m.id}')">Hapus</button>` 
@@ -655,10 +757,10 @@
 
                 tbody.innerHTML += `
                     <tr>
-                        <td><b>${nama}</b><br><span style="color:#888;">${email}</span></td>
-                        <td>${noHp}<br><span style="color:#888;">${kota}</span></td>
-                        <td><span style="font-family:monospace; font-size:0.75rem; color:#aaa;">${deviceId}</span></td>
-                        <td><span style="font-size: 0.8rem; color: #d1d5db;">${lastOnlineStr}</span></td>
+                        <td><b>${nama}</b><br><span style="color:var(--text-muted);">${email}</span></td>
+                        <td>${noHp}<br><span style="color:var(--text-muted);">${kota}</span></td>
+                        <td><span style="font-family:monospace; font-size:0.75rem; color:var(--secondary-accent);">${deviceId}</span></td>
+                        <td><span style="font-size: 0.8rem; color: var(--text-light);">${lastOnlineStr}</span></td>
                         <td>${statusBadge}</td>
                         <td>
                             <div class="btn-group">
@@ -682,7 +784,7 @@
             });
 
             if (activeEvents.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">Tidak ada acara aktif.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada acara aktif.</td></tr>';
                 return;
             }
 
@@ -715,7 +817,7 @@
             });
 
             if (inactiveEvents.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">Tidak ada acara nonaktif.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada acara nonaktif.</td></tr>';
                 return;
             }
 
@@ -748,7 +850,7 @@
             });
 
             if (soonEvents.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888;">Tidak ada acara soon.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Tidak ada acara soon.</td></tr>';
                 return;
             }
 
@@ -786,7 +888,7 @@
             document.getElementById('detStatus').innerHTML = getStatusBadge(ev.status);
             document.getElementById('detCreatedAt').innerText = ev.createdAt ? new Date(ev.createdAt.toMillis()).toLocaleString('id-ID') : '-';
             
-            const cameraUrl = `https://thelastcallfilm.my.id/camera.html?event=${ev.id}`;
+            const cameraUrl = `https://memoircam.web.id/camera.html?event=${ev.id}`;
             const linkElem = document.getElementById('detCameraUrl');
             linkElem.innerText = cameraUrl;
             linkElem.href = cameraUrl;
@@ -865,7 +967,7 @@
         }
 
         function keluarAdmin() {
-            firebase.auth().signOut().then(() => {
+            auth.signOut().then(() => {
                 window.location.href = 'index.html';
             });
         }
