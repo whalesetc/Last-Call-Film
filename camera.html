@@ -288,6 +288,9 @@
         let totalPhotoLimit = 36;
         let deviceRemainingQuota = 36;
 
+        const uploadQueue = [];
+        let isProcessingQueue = false;
+
         let currentLang = 'id';
         const translations = {
             id: {
@@ -775,10 +778,10 @@
             }
 
             const formData = new FormData();
-            if (base64Pure) {
-                formData.append('image', base64Pure);
-            } else if (blob) {
+            if (blob) {
                 formData.append('image', blob, `memoir_${Date.now()}.jpg`);
+            } else if (base64Pure) {
+                formData.append('image', base64Pure);
             } else {
                 throw new Error("Data gambar kosong");
             }
@@ -801,16 +804,20 @@
             return imageUrl;
         }
 
-        function prosesUnggahLatarBelakang(blob, base64Pure, filterUsedSnapshot) {
-            (async () => {
+        async function jalankanAntreanUnggah() {
+            if (isProcessingQueue || uploadQueue.length === 0) return;
+            isProcessingQueue = true;
+
+            while (uploadQueue.length > 0) {
+                const job = uploadQueue.shift();
                 try {
-                    const uploadedUrl = await unggahKeImgBB(blob, base64Pure);
+                    const uploadedUrl = await unggahKeImgBB(job.blob, job.base64Pure);
                     await db.collection('events').doc(eventId).collection('photos').add({
                         guestName: guestName || "Tamu",
                         deviceId: deviceId,
                         url: uploadedUrl,
                         imageUrl: uploadedUrl,
-                        filterUsed: filterUsedSnapshot,
+                        filterUsed: job.filterUsed,
                         uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
                     });
                 } catch (err) {
@@ -821,7 +828,9 @@
                         perbaruiTampilanKuota();
                     }
                 }
-            })();
+            }
+
+            isProcessingQueue = false;
         }
 
         function ambilFoto() {
@@ -886,7 +895,12 @@
             }
 
             canvas.toBlob((blob) => {
-                prosesUnggahLatarBelakang(blob, base64Pure, filterUsedSnapshot);
+                uploadQueue.push({
+                    blob: blob,
+                    base64Pure: base64Pure,
+                    filterUsed: filterUsedSnapshot
+                });
+                jalankanAntreanUnggah();
             }, 'image/jpeg', JPEG_QUALITY);
         }
 
