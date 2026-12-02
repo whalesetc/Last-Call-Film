@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Admin Album • memoircam.web.id</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #1C2F4D;
+            --card-bg: #400D01;
+            --text-light: #F2CEAE;
+            --text-muted: rgba(242, 206, 174, 0.72);
+            --accent: #D48D91;
+            --secondary-accent: #93AEBF;
+            --border-color: rgba(147, 174, 191, 0.45);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); min-height: 100vh; display: flex; flex-direction: column; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        header {
+            padding: 18px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(28, 47, 77, 0.96);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 { font-size: 1.5rem; color: var(--text-light); }
+        header p { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+
+        .header-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .admin-badge-user {
+            font-size: 0.78rem;
+            color: var(--text-light);
+            background: rgba(147, 174, 191, 0.18);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 999px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-light);
+            border: 1px solid var(--border-color);
+            padding: 8px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-outline:hover { border-color: var(--accent); background: rgba(64, 13, 1, 0.5); }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #1C2F4D;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-primary:hover { background: #dfa0a4; }
+
+        .login-gate {
+            max-width: 440px;
+            width: 100%;
+            margin: 64px auto;
+            padding: 28px 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            text-align: center;
+            box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+        }
+        .login-gate h2 { font-size: 1.5rem; margin-bottom: 10px; color: var(--text-light); }
+        .login-gate p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+        .gate-error {
+            margin-top: 12px;
+            font-size: 0.82rem;
+            color: var(--accent);
+            min-height: 18px;
+        }
+
+        .container {
+            max-width: 1150px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 26px 5% 48px;
+            flex: 1;
+            display: none;
+        }
+        .container.visible { display: block; }
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 24px;
+            background: rgba(147, 174, 191, 0.12);
+            border: 1px solid var(--border-color);
+            padding: 14px;
+            border-radius: 14px;
+        }
+        .search-input {
+            flex: 1;
+            min-width: 220px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: rgba(28, 47, 77, 0.9);
+            color: var(--text-light);
+            font-size: 0.88rem;
+            outline: none;
+        }
+        .search-input:focus { border-color: var(--accent); }
+
+        .month-folder {
+            background: rgba(147, 174, 191, 0.1);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+        .month-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(147, 174, 191, 0.25);
+        }
+        .month-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pill-count {
+            background: var(--secondary-accent);
+            color: #1C2F4D;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .month-body { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+        .month-body.collapsed { display: none; }
+
+        .date-group {
+            background: rgba(28, 47, 77, 0.72);
+            border: 1px solid rgba(147, 174, 191, 0.3);
+            border-radius: 12px;
+            padding: 14px;
+        }
+        .date-label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .album-folders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+        }
+
+        .album-folder-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .folder-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: var(--text-light);
+            word-break: break-word;
+        }
+        .creator-box {
+            background: rgba(28, 47, 77, 0.65);
+            border: 1px solid rgba(147, 174, 191, 0.25);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+        .creator-box strong { color: var(--text-light); }
+
+        .folder-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-open-album {
+            flex: 1;
+            background: var(--accent);
+            color: #1C2F4D;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .btn-open-album:hover { background: #dfa0a4; }
+        .btn-open-cam {
+            background: var(--secondary-accent);
+            color: #1C2F4D;
+            border: none;
+            padding: 8px 10px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .empty-msg {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 48px 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1 class="font-serif">Panel Admin Album • memoircam.web.id</h1>
+            <p>Akses khusus admin setelah login untuk melihat seluruh album per bulan & tanggal</p>
+        </div>
+        <div class="header-right">
+            <span class="admin-badge-user" id="adminUserBadge" style="display: none;"></span>
+            <button type="button" class="btn-outline" id="btnLogoutAdmin" style="display: none;" onclick="logoutAdmin()">Keluar</button>
+            <a href="index.html" class="btn-outline">&larr; Beranda</a>
+        </div>
+    </header>
+
+    <div class="login-gate" id="loginGate">
+        <h2 class="font-serif">Login Admin Wajib</h2>
+        <p>Silakan masuk terlebih dahulu menggunakan akun Google admin untuk membuka daftar album customer dan mengelola foto.</p>
+        <button type="button" class="btn-primary" style="width: 100%;" onclick="loginAdminGoogle()">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" style="width: 18px; height: 18px; background: #fff; border-radius: 50%; padding: 2px;">
+            Masuk dengan Google
+        </button>
+        <div class="gate-error" id="gateErrorText"></div>
+    </div>
+
+    <div class="container" id="adminPanelContent">
+        <div class="toolbar">
+            <input type="text" id="searchInput" class="search-input" placeholder="Cari nama album, nama/email customer, atau tanggal (YYYY-MM-DD)..." oninput="renderHierarchy()">
+            <span class="pill-count" id="summaryBadge">0 Album</span>
+        </div>
+
+        <div id="hierarchyContainer">
+            <div class="empty-msg">Memuat seluruh data album dan customer...</div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAkU02LCtMx-KAhsjLPmSsR0ZEs-jVlyHI",
+            authDomain: "the-last-call-film.firebaseapp.com",
+            projectId: "the-last-call-film",
+            appId: "1:665352445108:web:3ae79656e3dfcb22254be1"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Isi email admin jika ingin membatasi akun tertentu, contoh: ["whalesetc@gmail.com"]
+        const ADMIN_EMAILS = [];
+
+        let allEventsWithCreator = [];
+        let dataLoaded = false;
+
+        const monthNamesId = [
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+        ];
+
+        function isAllowedAdmin(user) {
+            if (!user) return false;
+            if (!ADMIN_EMAILS || ADMIN_EMAILS.length === 0) return true;
+            const email = (user.email || "").trim().toLowerCase();
+            return ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email);
+        }
+
+        function loginAdminGoogle() {
+            document.getElementById("gateErrorText").innerText = "";
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider).catch(err => {
+                document.getElementById("gateErrorText").innerText = "Gagal login: " + err.message;
+            });
+        }
+
+        function logoutAdmin() {
+            auth.signOut();
+        }
+
+        auth.onAuthStateChanged(async (user) => {
+            const loginGate = document.getElementById("loginGate");
+            const panel = document.getElementById("adminPanelContent");
+            const badge = document.getElementById("adminUserBadge");
+            const btnLogout = document.getElementById("btnLogoutAdmin");
+            const errText = document.getElementById("gateErrorText");
+
+            if (!user) {
+                panel.classList.remove("visible");
+                loginGate.style.display = "block";
+                badge.style.display = "none";
+                btnLogout.style.display = "none";
+                dataLoaded = false;
+                return;
+            }
+
+            if (!isAllowedAdmin(user)) {
+                panel.classList.remove("visible");
+                loginGate.style.display = "block";
+                badge.style.display = "none";
+                btnLogout.style.display = "none";
+                errText.innerText = "Akun ini tidak terdaftar sebagai admin.";
+                await auth.signOut();
+                return;
+            }
+
+            loginGate.style.display = "none";
+            panel.classList.add("visible");
+            badge.style.display = "inline-flex";
+            badge.innerText = `Admin: ${user.email || user.displayName || "Aktif"}`;
+            btnLogout.style.display = "inline-flex";
+
+            if (!dataLoaded) {
+                dataLoaded = true;
+                await loadAllAlbumsForAdmin();
+            }
+        });
+
+        function formatMonthLabel(ymKey) {
+            if (!ymKey || ymKey === "Tanpa-Bulan") return "Tanpa Bulan";
+            const parts = ymKey.split("-");
+            if (parts.length !== 2) return ymKey;
+            const year = parts[0];
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            if (monthIdx >= 0 && monthIdx < 12) {
+                return `${monthNamesId[monthIdx]} ${year} (${ymKey})`;
+            }
+            return ymKey;
+        }
+
+        function extractEventDateString(ev) {
+            if (ev.date && /^\d{4}-\d{2}-\d{2}$/.test(ev.date.trim())) {
+                return ev.date.trim();
+            }
+            if (ev.createdAt && typeof ev.createdAt.toDate === "function") {
+                const d = ev.createdAt.toDate();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, "0");
+                const day = String(d.getDate()).padStart(2, "0");
+                return `${y}-${m}-${day}`;
+            }
+            return "Tanpa-Tanggal";
+        }
+
+        async function loadAllAlbumsForAdmin() {
+            try {
+                const [eventsSnap, membersSnap] = await Promise.all([
+                    db.collection("events").get(),
+                    db.collection("members").get()
+                ]);
+
+                const membersMap = {};
+                membersSnap.forEach(mDoc => {
+                    const mData = mDoc.data();
+                    membersMap[mDoc.id] = {
+                        name: mData.name || mData.displayName || "",
+                        email: mData.email || ""
+                    };
+                });
+
+                const list = [];
+                eventsSnap.forEach(doc => {
+                    const data = doc.data();
+                    const ownerId = data.ownerId || "";
+                    const memberInfo = membersMap[ownerId] || {};
+                    const creatorName = memberInfo.name || data.ownerName || (ownerId ? `User (${ownerId.slice(0, 6)}...)` : "Tidak diketahui");
+                    const creatorEmail = memberInfo.email || data.ownerEmail || "-";
+                    const dateStr = extractEventDateString(data);
+                    const monthKey = dateStr !== "Tanpa-Tanggal" ? dateStr.slice(0, 7) : "Tanpa-Bulan";
+
+                    list.push({
+                        id: doc.id,
+                        eventName: data.eventName || "Tanpa Nama Acara",
+                        eventType: data.eventType || "Event",
+                        status: data.status || "-",
+                        quota: data.quota ?? "-",
+                        privacy: data.privacy || "visible",
+                        dateStr,
+                        monthKey,
+                        ownerId,
+                        creatorName,
+                        creatorEmail
+                    });
+                });
+
+                list.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
+                allEventsWithCreator = list;
+                renderHierarchy();
+            } catch (err) {
+                console.error(err);
+                document.getElementById("hierarchyContainer").innerHTML =
+                    `<div class="empty-msg">Gagal memuat daftar album: ${err.message}</div>`;
+            }
+        }
+
+        function renderHierarchy() {
+            const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+            const filtered = allEventsWithCreator.filter(item => {
+                if (!q) return true;
+                return (
+                    item.eventName.toLowerCase().includes(q) ||
+                    item.creatorName.toLowerCase().includes(q) ||
+                    item.creatorEmail.toLowerCase().includes(q) ||
+                    item.dateStr.toLowerCase().includes(q) ||
+                    item.monthKey.toLowerCase().includes(q)
+                );
+            });
+
+            document.getElementById("summaryBadge").innerText = `${filtered.length} Album`;
+            const container = document.getElementById("hierarchyContainer");
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="empty-msg">Tidak ada album yang cocok dengan pencarian.</div>`;
+                return;
+            }
+
+            const groupedByMonth = {};
+            filtered.forEach(ev => {
+                if (!groupedByMonth[ev.monthKey]) groupedByMonth[ev.monthKey] = {};
+                if (!groupedByMonth[ev.monthKey][ev.dateStr]) groupedByMonth[ev.monthKey][ev.dateStr] = [];
+                groupedByMonth[ev.monthKey][ev.dateStr].push(ev);
+            });
+
+            const sortedMonths = Object.keys(groupedByMonth).sort((a, b) => b.localeCompare(a));
+            container.innerHTML = "";
+
+            sortedMonths.forEach((mKey, mIdx) => {
+                const datesMap = groupedByMonth[mKey];
+                const sortedDates = Object.keys(datesMap).sort((a, b) => b.localeCompare(a));
+                const totalInMonth = sortedDates.reduce((acc, dKey) => acc + datesMap[dKey].length, 0);
+
+                let datesHtml = "";
+                sortedDates.forEach(dKey => {
+                    const folders = datesMap[dKey];
+                    let foldersHtml = "";
+                    folders.forEach(f => {
+                        foldersHtml += `
+                            <div class="album-folder-card">
+                                <div>
+                                    <div class="folder-name">📁 ${f.eventName}</div>
+                                    <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">
+                                        Jenis: ${f.eventType} • Status: ${f.status} • Kuota: ${f.quota === 9999 ? "Unlimited" : f.quota}
+                                    </div>
+                                </div>
+                                <div class="creator-box">
+                                    <div>Dibuat oleh: <strong>${f.creatorName}</strong></div>
+                                    <div>Email: <strong>${f.creatorEmail}</strong></div>
+                                </div>
+                                <div class="folder-actions">
+                                    <a href="album.html?event=${encodeURIComponent(f.id)}&admin=true" class="btn-open-album">🖼️ Buka Album (Admin)</a>
+                                    <a href="camera.html?event=${encodeURIComponent(f.id)}" class="btn-open-cam">📷 Kamera</a>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    datesHtml += `
+                        <div class="date-group">
+                            <div class="date-label">📅 Tanggal: ${dKey} (${folders.length} Album)</div>
+                            <div class="album-folders-grid">${foldersHtml}</div>
+                        </div>
+                    `;
+                });
+
+                const monthDiv = document.createElement("div");
+                monthDiv.className = "month-folder";
+                monthDiv.innerHTML = `
+                    <div class="month-header" onclick="toggleMonthBody('mbody-${mIdx}')">
+                        <div class="month-title">📂 ${formatMonthLabel(mKey)}</div>
+                        <span class="pill-count">${totalInMonth} Album</span>
+                    </div>
+                    <div class="month-body" id="mbody-${mIdx}">${datesHtml}</div>
+                `;
+                container.appendChild(monthDiv);
+            });
+        }
+
+        function toggleMonthBody(bodyId) {
+            const el = document.getElementById(bodyId);
+            if (el) el.classList.toggle("collapsed");
+        }
+    </script>
+</body>
+</html>
