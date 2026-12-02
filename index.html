@@ -379,7 +379,14 @@
 
             <div class="form-group">
                 <label data-i18n="guestLimitLabel">Batas Maksimal Foto per Tamu</label>
-                <input type="number" id="guestPhotoLimit" class="form-control" min="1" max="36" value="15" required>
+                <div class="radio-group" id="photoLimitGroup">
+                    <label class="radio-card"><input type="radio" name="guestPhotoLimitOption" value="5">5 <span data-i18n="photosUnit">Foto</span><span class="price-tag" data-i18n="includedTag">Termasuk</span></label>
+                    <label class="radio-card"><input type="radio" name="guestPhotoLimitOption" value="10">10 <span data-i18n="photosUnit">Foto</span><span class="price-tag" data-i18n="includedTag">Termasuk</span></label>
+                    <label class="radio-card"><input type="radio" name="guestPhotoLimitOption" value="16">16 <span data-i18n="photosUnit">Foto</span><span class="price-tag" data-i18n="includedTag">Termasuk</span></label>
+                    <label class="radio-card"><input type="radio" name="guestPhotoLimitOption" value="24">24 <span data-i18n="photosUnit">Foto</span><span class="price-tag" data-i18n="includedTag">Termasuk</span></label>
+                    <label class="radio-card"><input type="radio" name="guestPhotoLimitOption" value="36" checked>36 <span data-i18n="photosUnit">Foto</span><span class="price-tag" data-i18n="includedTag">Termasuk</span></label>
+                    <label class="radio-card"><input type="radio" name="guestPhotoLimitOption" value="unlimited">∞ <span data-i18n="unlimitedTag">Tak Terbatas</span><span class="price-tag">Rp 149.000</span></label>
+                </div>
             </div>
 
             <div class="form-group">
@@ -552,7 +559,14 @@
 
                         <div class="form-group" style="margin-bottom: 15px;">
                             <label style="font-size: 0.85rem;" data-i18n="guestLimitLabel">Batas Jepret per Tamu</label>
-                            <input type="number" id="editGuestPhotoLimit" class="form-control" min="1" max="36" style="padding: 10px;" required>
+                            <div class="radio-group" id="editPhotoLimitGroup">
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editGuestPhotoLimitOption" value="5">5 <span data-i18n="photosUnit">Foto</span></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editGuestPhotoLimitOption" value="10">10 <span data-i18n="photosUnit">Foto</span></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editGuestPhotoLimitOption" value="16">16 <span data-i18n="photosUnit">Foto</span></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editGuestPhotoLimitOption" value="24">24 <span data-i18n="photosUnit">Foto</span></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editGuestPhotoLimitOption" value="36">36 <span data-i18n="photosUnit">Foto</span></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editGuestPhotoLimitOption" value="unlimited">∞ <span data-i18n="unlimitedTag">Tak Terbatas</span><span class="price-tag">Rp 149.000</span></label>
+                            </div>
                         </div>
 
                         <button type="submit" id="btnUpdateEvent" class="btn-outline" style="width: 100%; padding: 10px;" data-i18n="saveSettingsBtn">Simpan Pengaturan</button>
@@ -674,6 +688,7 @@
         const db = firebase.firestore();
 
         const imgbbApiKey = "e260099c988d57272862b5d72290e82b";
+        const UNLIMITED_PHOTO_PRICE = 149000;
 
         let currentUser = null;
         let daftarAcaraGlobal = []; 
@@ -739,6 +754,8 @@
                 startTimeLabel: "Jam Mulai Acara",
                 endTimeLabel: "Jam Selesai Acara",
                 guestLimitLabel: "Batas Maksimal Foto per Tamu",
+                photosUnit: "Foto",
+                includedTag: "Termasuk",
                 privacyLabel: "Privasi Galeri Foto Tamu",
                 publicOpt: "Publik",
                 privateOpt: "Privat",
@@ -831,6 +848,8 @@
                 startTimeLabel: "Event Start Time",
                 endTimeLabel: "Event End Time",
                 guestLimitLabel: "Max Photos per Guest",
+                photosUnit: "Photos",
+                includedTag: "Included",
                 privacyLabel: "Guest Photo Gallery Privacy",
                 publicOpt: "Public",
                 privateOpt: "Private",
@@ -878,6 +897,30 @@
                 orEmail: "OR EMAIL"
             }
         };
+
+        function getSelectedPhotoLimitValue(radioName) {
+            const checked = document.querySelector(`input[name="${radioName}"]:checked`);
+            if (!checked) return 36;
+            if (checked.value === 'unlimited') return 'unlimited';
+            return parseInt(checked.value, 10) || 36;
+        }
+
+        function setSelectedPhotoLimitValue(radioName, limitVal) {
+            const targetVal = (limitVal === 'unlimited' || limitVal === 9999) ? 'unlimited' : String(limitVal || 36);
+            const radios = document.querySelectorAll(`input[name="${radioName}"]`);
+            let matched = false;
+            radios.forEach(r => {
+                if (r.value === targetVal) {
+                    r.checked = true;
+                    matched = true;
+                } else {
+                    r.checked = false;
+                }
+            });
+            if (!matched && radios.length > 0) {
+                radios[0].checked = true;
+            }
+        }
 
         function getTodayDateString() {
             const now = new Date();
@@ -1433,6 +1476,7 @@
 
             showSection('createEventForm'); 
             document.getElementById('eventForm').reset(); 
+            setSelectedPhotoLimitValue('guestPhotoLimitOption', 36);
             setMinEventDate();
             document.getElementById('promoMessage').style.display = 'none';
             resetHargaPaket();
@@ -1469,7 +1513,7 @@
             document.getElementById('editEventId').value = eventId;
             setMinEventDate();
             document.getElementById('editEventDate').value = event.date || getTodayDateString();
-            document.getElementById('editGuestPhotoLimit').value = event.guestPhotoLimit || 15;
+            setSelectedPhotoLimitValue('editGuestPhotoLimitOption', event.guestPhotoLimit || 36);
             document.getElementById('editStartTime').value = event.startTime || "00:00";
             document.getElementById('editEndTime').value = event.endTime || "23:59";
             document.getElementById('editWaitingText').value = event.waitingText || "The Wedding Of";
@@ -1969,6 +2013,10 @@
                 } catch(err) {}
             }
 
+            const selectedPhotoLimit = getSelectedPhotoLimitValue('guestPhotoLimitOption');
+            const photoLimitAddonPrice = selectedPhotoLimit === 'unlimited' ? UNLIMITED_PHOTO_PRICE : 0;
+            const guestPhotoLimitStored = selectedPhotoLimit === 'unlimited' ? 9999 : selectedPhotoLimit;
+
             const packageVal = document.querySelector('input[name="package"]:checked').value;
             let kuota = packageVal === "unlimited" ? 9999 : parseInt(packageVal);
             let hargaDasar = packageVal === "unlimited" ? 800000 : (kuota === 10 ? 50000 : (kuota === 25 ? 85000 : (kuota === 50 ? 160000 : (kuota === 100 ? 250000 : (kuota === 150 ? 350000 : (kuota === 200 ? 470000 : 0))))));
@@ -1976,11 +2024,13 @@
             let diskonPercent = parseFloat(document.getElementById('appliedVoucherDiscount').value) || 0;
             let freePaxTarget = parseInt(document.getElementById('appliedVoucherFreePax').value) || 0;
 
-            let harga = hargaDasar - (hargaDasar * (diskonPercent / 100));
+            let hargaPaketSetelahDiskon = hargaDasar - (hargaDasar * (diskonPercent / 100));
             if(freePaxTarget > 0 && (kuota === freePaxTarget || freePaxTarget >= 9999)) {
-                harga = 0;
+                hargaPaketSetelahDiskon = 0;
             }
-            if(harga < 0) harga = 0;
+            if(hargaPaketSetelahDiskon < 0) hargaPaketSetelahDiskon = 0;
+
+            let harga = hargaPaketSetelahDiskon + photoLimitAddonPrice;
 
             let initialQuota = harga === 0 ? kuota : (hargaDasar === 0 ? kuota : 5);
             let pendingQ = harga === 0 ? 0 : kuota;
@@ -2003,6 +2053,10 @@
 
                 const eventName = document.getElementById('eventName').value;
                 const unitStr = currentLang === 'en' ? 'People' : 'Orang';
+                const photoUnitStr = currentLang === 'en' ? 'Photos' : 'Foto';
+                const photoLimitLabel = selectedPhotoLimit === 'unlimited'
+                    ? (currentLang === 'en' ? 'Unlimited Photos' : 'Tak Terbatas Foto')
+                    : `${selectedPhotoLimit} ${photoUnitStr}`;
                 const docRef = await db.collection("events").add({
                     ownerId: currentUser.uid,
                     ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
@@ -2015,7 +2069,7 @@
                     privacy: document.querySelector('input[name="privacy"]:checked').value,
                     defaultFilter: document.getElementById('defaultFilter').value,
                     allowGuestFilter: document.getElementById('allowGuestFilter').checked,
-                    guestPhotoLimit: parseInt(document.getElementById('guestPhotoLimit').value),
+                    guestPhotoLimit: guestPhotoLimitStored,
                     quota: initialQuota, remainingQuota: initialQuota, pendingQuota: pendingQ, price: harga,
                     wallpaperUrl: wallpaperFinalUrl,
                     status: harga === 0 ? "Aktif" : "Pending",
@@ -2027,7 +2081,8 @@
                     showToast(currentLang === 'en' ? "Successfully created!" : "Berhasil dibuat!"); 
                     bukaDasbor(); 
                 } else {
-                    pendingPaymentInfo = { type: currentLang === 'en' ? 'New Event Activation' : 'Aktivasi Acara Baru', eventId: docRef.id, name: eventName, package: kuota===9999?(currentLang === 'en' ? 'Unlimited' : 'Tak Terbatas'):`${kuota} ${unitStr}`, price: harga, targetQuota: kuota, addedQuota: 0 };
+                    const paxLabel = kuota===9999?(currentLang === 'en' ? 'Unlimited' : 'Tak Terbatas'):`${kuota} ${unitStr}`;
+                    pendingPaymentInfo = { type: currentLang === 'en' ? 'New Event Activation' : 'Aktivasi Acara Baru', eventId: docRef.id, name: eventName, package: `${paxLabel} • ${photoLimitLabel}`, price: harga, targetQuota: kuota, addedQuota: 0 };
                     tampilkanHalamanPembayaran();
                 }
             } catch(err) { 
@@ -2053,12 +2108,18 @@
             }
 
             const eventId = document.getElementById('editEventId').value;
+            const currentEventObj = daftarAcaraGlobal.find(ev => ev.id === eventId);
+            const selectedEditLimit = getSelectedPhotoLimitValue('editGuestPhotoLimitOption');
+            const editLimitStored = selectedEditLimit === 'unlimited' ? 9999 : selectedEditLimit;
+            const wasAlreadyUnlimited = currentEventObj && (currentEventObj.guestPhotoLimit === 'unlimited' || currentEventObj.guestPhotoLimit === 9999);
+            const isUpgradingToUnlimitedPhotos = selectedEditLimit === 'unlimited' && !wasAlreadyUnlimited;
+
             let updateData = {
                 date: chosenEditDate,
                 ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                 startTime: document.getElementById('editStartTime').value,
                 endTime: document.getElementById('editEndTime').value,
-                guestPhotoLimit: parseInt(document.getElementById('editGuestPhotoLimit').value),
+                guestPhotoLimit: editLimitStored,
                 waitingText: document.getElementById('editWaitingText').value,
                 privacy: document.querySelector('input[name="editPrivacy"]:checked').value,
                 defaultFilter: document.getElementById('editDefaultFilter').value,
@@ -2077,7 +2138,19 @@
             try {
                 await db.collection('events').doc(eventId).update(updateData);
                 showToast(currentLang === 'en' ? "Settings successfully updated!" : "Pengaturan berhasil diperbarui!");
-                muatAcaraSaya();
+                await muatAcaraSaya();
+                if (isUpgradingToUnlimitedPhotos) {
+                    pendingPaymentInfo = {
+                        type: currentLang === 'en' ? 'Unlimited Photo Limit' : 'Batas Foto Tak Terbatas',
+                        eventId: eventId,
+                        name: currentEventObj ? currentEventObj.eventName : 'Event',
+                        package: currentLang === 'en' ? 'Unlimited Photos per Guest' : 'Foto Tak Terbatas per Tamu',
+                        price: UNLIMITED_PHOTO_PRICE,
+                        targetQuota: currentEventObj ? (currentEventObj.quota || 5) : 5,
+                        addedQuota: 0
+                    };
+                    tampilkanHalamanPembayaran();
+                }
             } catch(err) {
                 showToast((currentLang === 'en' ? "Failed to update: " : "Gagal memperbarui: ") + err.message);
             } finally {
