@@ -856,9 +856,10 @@
                 canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY);
             });
 
+            const previousQuota = deviceRemainingQuota;
             deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
             setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
-            tambahThumbnailKeLayar(dataUrl);
+            perbaruiTampilanKuota();
             setUploadIndicator(true);
 
             try {
@@ -871,20 +872,13 @@
                     filterUsed: activeFilterClass,
                     uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
+
+                tambahThumbnailKeLayar(dataUrl);
             } catch (err) {
-                console.error("Gagal mengunggah ke ImgBB / menyimpan foto:", err);
-                try {
-                    await db.collection('events').doc(eventId).collection('photos').add({
-                        guestName: guestName || "Tamu",
-                        deviceId: deviceId,
-                        url: dataUrl,
-                        imageUrl: dataUrl,
-                        filterUsed: activeFilterClass,
-                        uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                } catch (fsErr) {
-                    console.error("Gagal menyimpan fallback ke Firestore:", fsErr);
-                }
+                console.error("Upload gagal, mengembalikan sisa kuota:", err);
+                deviceRemainingQuota = previousQuota;
+                setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
+                perbaruiTampilanKuota();
             } finally {
                 setUploadIndicator(false);
             }
