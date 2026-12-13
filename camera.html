@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Kamera • memoircam.web.id</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
     
@@ -24,23 +24,46 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
         html, body {
             overscroll-behavior: none;
-            touch-action: manipulation;
+            overflow: hidden;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            touch-action: none;
             -webkit-text-size-adjust: 100%;
         }
-        body { background-color: var(--bg-dark); color: var(--text-light); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; position: fixed; width: 100%; }
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+        }
         .font-serif { font-family: 'Playfair Display', serif; }
 
-        button, .btn-action-ctrl, .zoom-btn, .shutter-btn, .f-pill, .camera-wrapper {
-            touch-action: manipulation;
+        button, .btn-action-ctrl, .zoom-btn, .shutter-btn, .f-pill, .camera-wrapper, .camera-viewfinder, .shutter-row {
+            touch-action: none;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         .camera-bg-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; filter: blur(12px); -webkit-filter: blur(12px); transform: scale(1.1); z-index: 1; }
         .camera-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(28, 47, 77, 0.82); z-index: 2; }
 
-        .camera-wrapper { position: relative; z-index: 10; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px 12px; }
+        .camera-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: env(safe-area-inset-top, 6px) 12px env(safe-area-inset-bottom, 6px) 12px;
+            overflow: hidden;
+        }
 
         .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; max-width: 400px; flex-shrink: 0; }
         .brand-mini { font-size: 0.75rem; font-weight: 700; color: var(--text-light); letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px; }
@@ -65,7 +88,20 @@
         .btn-custom-outline { background: transparent; color: var(--text-light); border: 1px solid var(--border-color); width: 100%; padding: 8px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.8rem; margin-top: 8px; display: block; text-align: center; text-decoration: none; }
         .btn-custom-outline:hover { background: rgba(147, 174, 191, 0.2); border-color: var(--accent); }
 
-        .active-camera-container { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 4px; flex-grow: 1; justify-content: center; display: none; }
+        .active-camera-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            max-height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            flex-grow: 1;
+            justify-content: space-between;
+            overflow: hidden;
+            display: none;
+        }
         
         .camera-header-row { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 2px; flex-shrink: 0; }
         .camera-header-title { font-size: 1.1rem; font-weight: 700; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; letter-spacing: 0.5px; }
@@ -73,7 +109,18 @@
         .btn-album-top { background: rgba(147, 174, 191, 0.25); border: 1px solid var(--border-color); color: var(--text-light); padding: 3px 10px; border-radius: 12px; font-size: 0.65rem; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 4px; transition: 0.2s; }
         .btn-album-top:hover { background: var(--secondary-accent); color: #1C2F4D; }
 
-        .camera-viewfinder { width: 100%; aspect-ratio: 3 / 4; max-height: 52vh; background: #0e1828; border-radius: 14px; overflow: hidden; position: relative; border: 2.5px solid var(--mahogany); box-shadow: 0 6px 20px rgba(0,0,0,0.8); }
+        .camera-viewfinder {
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            max-height: 54vh;
+            background: #0e1828;
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            border: 2.5px solid var(--mahogany);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.8);
+            flex-shrink: 1;
+        }
         
         .viewfinder-corner { position: absolute; width: 16px; height: 16px; border-color: var(--text-light); border-style: solid; z-index: 5; pointer-events: none; }
         .corner-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
@@ -104,12 +151,12 @@
 
         #cameraFlashOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.08s ease-out; }
 
-        .filter-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+        .filter-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
         .filter-scroll::-webkit-scrollbar { display: none; }
-        .f-pill { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-light); padding: 4px 10px; border-radius: 12px; font-size: 0.65rem; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+        .f-pill { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-light); padding: 4px 10px; border-radius: 12px; font-size: 0.65rem; cursor: pointer; white-space: nowrap; transition: 0.2s; touch-action: pan-x; }
         .f-pill.active { background: var(--secondary-accent); color: #1C2F4D; border-color: var(--text-light); font-weight: bold; }
 
-        .recent-photos-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; min-height: 40px; align-items: center; }
+        .recent-photos-scroll { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; min-height: 40px; align-items: center; touch-action: pan-x; }
         .recent-photos-scroll::-webkit-scrollbar { display: none; }
         .thumbnail-item { width: 32px; height: 42px; border-radius: 6px; object-fit: cover; border: 1.5px solid var(--text-light); flex-shrink: 0; animation: fadeIn 0.25s ease; }
 
@@ -126,9 +173,9 @@
         .filter-cinematic { filter: contrast(1.2) saturate(0.8) hue-rotate(180deg) brightness(0.95); }
         .filter-mono { filter: grayscale(100%) contrast(1.2); }
 
-        .guest-modal { display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 999; justify-content: center; align-items: center; padding: 15px; }
+        .guest-modal { display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 999; justify-content: center; align-items: center; padding: 15px; touch-action: none; }
         .guest-box { background: var(--bg-dark); border: 1.5px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 350px; padding: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8); color: var(--text-light); }
-        .guest-input { width: 100%; padding: 10px 12px; margin: 12px 0; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(64, 13, 1, 0.65); color: var(--text-light); outline: none; font-size: 0.9rem; }
+        .guest-input { width: 100%; padding: 10px 12px; margin: 12px 0; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(64, 13, 1, 0.65); color: var(--text-light); outline: none; font-size: 0.9rem; touch-action: auto; user-select: text; -webkit-user-select: text; }
         .guest-input:focus { border-color: var(--accent); }
     </style>
 </head>
@@ -239,8 +286,33 @@
         let lastTapTime = 0;
         let lastShutterTime = 0;
 
+        function lockViewportPosition() {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        }
+
         document.addEventListener('gesturestart', (e) => {
             e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('gesturechange', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('gestureend', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 1) {
+                e.preventDefault();
+                return;
+            }
+            const inHorizontalStrip = e.target && e.target.closest && e.target.closest('.filter-scroll, .recent-photos-scroll, .guest-input');
+            if (!inHorizontalStrip) {
+                e.preventDefault();
+            }
         }, { passive: false });
 
         document.addEventListener('dblclick', (e) => {
@@ -253,7 +325,14 @@
                 e.preventDefault();
             }
             lastTapTime = now;
+            lockViewportPosition();
         }, { passive: false });
+
+        window.addEventListener('scroll', lockViewportPosition, { passive: false });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', lockViewportPosition);
+            window.visualViewport.addEventListener('scroll', lockViewportPosition);
+        }
 
         const urlParams = new URLSearchParams(window.location.search);
         const rawEventParam = (urlParams.get('event') || '').trim();
@@ -698,6 +777,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
+            lockViewportPosition();
             if (!eventId) {
                 alert("Event ID tidak ditemukan!");
                 return;
@@ -777,6 +857,7 @@
                 updateEventStatusDisplay(currentEventData);
             }
             await catatKehadiranTamu(guestName);
+            lockViewportPosition();
         }
 
         async function catatKehadiranTamu(nama) {
@@ -836,6 +917,7 @@
 
             document.querySelectorAll('.f-pill').forEach(btn => btn.classList.remove('active'));
             el.classList.add('active');
+            lockViewportPosition();
         }
 
         async function ubahZoom(delta) {
@@ -859,6 +941,7 @@
             }
 
             terapkanTransformVideo();
+            lockViewportPosition();
         }
 
         function inisialisasiCountdownLogic(eventObj) {
@@ -924,6 +1007,7 @@
 
                 if (!activeStream) startCameraStream();
                 perbaruiTampilanKuota();
+                lockViewportPosition();
             } else {
                 statusLabel.innerText = translations[currentLang].statusEnded;
                 timerGroup.style.display = 'none';
@@ -988,6 +1072,7 @@
         function balikKamera() {
             currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
             startCameraStream();
+            lockViewportPosition();
         }
 
         function encodeCanvasSafe(canvas) {
@@ -1040,6 +1125,7 @@
         }
 
         function ambilFoto() {
+            lockViewportPosition();
             const nowShutter = Date.now();
             if (nowShutter - lastShutterTime < 250) return;
             lastShutterTime = nowShutter;
@@ -1104,6 +1190,7 @@
 
             const consumesQuota = !isUnlimitedPhotoLimit;
             simpanFotoKeAlbumLangsung(dataUrl, consumesQuota);
+            lockViewportPosition();
         }
 
         function tambahThumbnailKeLayar(url) {
