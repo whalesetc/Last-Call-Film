@@ -922,6 +922,49 @@
             }
         }
 
+        async function triggerUnlimitedPhotoPayment(eventId) {
+            const targetEventId = eventId || document.getElementById('editEventId').value;
+            const currentEventObj = daftarAcaraGlobal.find(ev => ev.id === targetEventId);
+            if (!targetEventId || !currentEventObj) return;
+
+            const wasAlreadyUnlimited = currentEventObj.guestPhotoLimit === 'unlimited' || Number(currentEventObj.guestPhotoLimit) === 9999;
+            if (wasAlreadyUnlimited) return;
+
+            try {
+                await db.collection('events').doc(targetEventId).update({
+                    guestPhotoLimit: 9999,
+                    pendingUnlimitedPhotos: true
+                });
+                currentEventObj.guestPhotoLimit = 9999;
+            } catch (err) {
+                console.error("Gagal mencatat upgrade batas foto tak terbatas:", err);
+            }
+
+            pendingPaymentInfo = {
+                type: currentLang === 'en' ? 'Unlimited Photo Limit' : 'Batas Foto Tak Terbatas',
+                eventId: targetEventId,
+                name: currentEventObj.eventName || 'Event',
+                package: currentLang === 'en' ? 'Unlimited Photos per Guest (Rp 149.000)' : 'Foto Tak Terbatas per Tamu (Rp 149.000)',
+                price: UNLIMITED_PHOTO_PRICE,
+                targetQuota: currentEventObj.quota || 5,
+                addedQuota: 0
+            };
+
+            tampilkanHalamanPembayaran();
+        }
+
+        function initEditPhotoLimitPaymentTrigger() {
+            const radios = document.querySelectorAll('input[name="editGuestPhotoLimitOption"]');
+            radios.forEach((radio) => {
+                radio.onchange = () => {
+                    if (radio.value === 'unlimited' && radio.checked) {
+                        const eventId = document.getElementById('editEventId').value;
+                        triggerUnlimitedPhotoPayment(eventId);
+                    }
+                };
+            });
+        }
+
         function getTodayDateString() {
             const now = new Date();
             const year = now.getFullYear();
@@ -1014,6 +1057,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             setMinEventDate();
+            initEditPhotoLimitPaymentTrigger();
             const promoInput = document.getElementById('promoCodeInput');
             if (promoInput) {
                 promoInput.addEventListener('input', () => {
@@ -1514,6 +1558,7 @@
             setMinEventDate();
             document.getElementById('editEventDate').value = event.date || getTodayDateString();
             setSelectedPhotoLimitValue('editGuestPhotoLimitOption', event.guestPhotoLimit || 36);
+            initEditPhotoLimitPaymentTrigger();
             document.getElementById('editStartTime').value = event.startTime || "00:00";
             document.getElementById('editEndTime').value = event.endTime || "23:59";
             document.getElementById('editWaitingText').value = event.waitingText || "The Wedding Of";
