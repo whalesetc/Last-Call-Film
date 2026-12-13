@@ -422,7 +422,7 @@
                 statusEnded: "✨ ACARA TELAH BERAKHIR",
                 statusStarting: "KAMERA AKAN TERBUKA DALAM:",
                 readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!",
-                quotaFullMsg: "Kuota tamu acara ini sudah penuh (1 perangkat = 1 slot)."
+                quotaFullMsg: "Mohon maaf, kuota foto sudah penuh."
             },
             en: {
                 hoursLbl: "Hours",
@@ -438,7 +438,7 @@
                 statusEnded: "✨ EVENT HAS ENDED",
                 statusStarting: "CAMERA OPENS IN:",
                 readyShoot: "Your name is saved. You can shoot when the event starts!",
-                quotaFullMsg: "Event guest quota is full (1 device = 1 slot)."
+                quotaFullMsg: "Sorry, the photo quota is full."
             }
         };
 
@@ -458,6 +458,63 @@
         function updateSyncStatus(msg) {
             const el = document.getElementById('syncStatusText');
             if (el) el.innerText = msg || '';
+        }
+
+        function setQuotaFullState(full) {
+            isDeviceQuotaFull = !!full;
+            if (isDeviceQuotaFull) {
+                deviceRemainingQuota = 0;
+                simpanKuotaLokal();
+                document.getElementById('guestNameModal').style.display = 'none';
+                document.getElementById('lblGuestInfo').innerText = translations[currentLang].quotaFullMsg;
+                updateSyncStatus(translations[currentLang].quotaFullMsg);
+            }
+            perbaruiTampilanKuota();
+        }
+
+        async function cekKuotaAcaraUntukPerangkatBaru() {
+            if (!eventId || !deviceId) return { isFull: false, alreadyRegistered: false };
+
+            const eventRef = db.collection('events').doc(eventId);
+            const guestRef = eventRef.collection('guests').doc(deviceId);
+
+            const [eventSnap, guestSnap, guestsCollectionSnap] = await Promise.all([
+                eventRef.get(),
+                guestRef.get(),
+                eventRef.collection('guests').get()
+            ]);
+
+            if (guestSnap.exists) {
+                return { isFull: false, alreadyRegistered: true, guestData: guestSnap.data() || {} };
+            }
+
+            if (!eventSnap.exists) {
+                return { isFull: true, alreadyRegistered: false };
+            }
+
+            const ev = eventSnap.data() || {};
+            const maxGuests = ev.quota === 9999 ? 9999 : Math.max(1, parseInt(ev.quota || 5, 10));
+            if (maxGuests === 9999) {
+                return { isFull: false, alreadyRegistered: false };
+            }
+
+            const uniqueDeviceIds = new Set();
+            guestsCollectionSnap.forEach((doc) => {
+                const d = doc.data() || {};
+                const key = (d.deviceId || doc.id || '').trim();
+                if (key) uniqueDeviceIds.add(key);
+            });
+
+            const joinedByDocs = uniqueDeviceIds.size;
+            const joinedByField = parseInt(ev.joinedDeviceCount || 0, 10);
+            const currentJoined = Math.max(joinedByDocs, joinedByField);
+
+            return {
+                isFull: currentJoined >= maxGuests,
+                alreadyRegistered: false,
+                currentJoined,
+                maxGuests
+            };
         }
 
         function loadRetryQueueFromStorage() {
@@ -599,7 +656,11 @@
                 const key = el.getAttribute('data-i18n');
                 if (translations[lang][key]) el.innerHTML = translations[lang][key];
             });
-            if (currentEventData) updateEventStatusDisplay(currentEventData);
+            if (isDeviceQuotaFull) {
+                setQuotaFullState(true);
+            } else if (currentEventData) {
+                updateEventStatusDisplay(currentEventData);
+            }
         }
 
         function simpanKuotaLokal() {
@@ -608,6 +669,11 @@
         }
 
         function muatKuotaPerangkat(limitBawaan) {
+            if (isDeviceQuotaFull) {
+                deviceRemainingQuota = 0;
+                perbaruiTampilanKuota();
+                return;
+            }
             if (isUnlimitedPhotoLimit) {
                 deviceRemainingQuota = 9999;
                 perbaruiTampilanKuota();
@@ -666,7 +732,7 @@
         }
 
         async function flushRetryQueue() {
-            if (isFlushingQueue || !eventId || pendingRetryQueue.length === 0) return;
+            if (isFlushingQueue || !eventId || pendingRetryQueue.length === 0 || isDeviceQuotaFull) return;
             isFlushingQueue = true;
 
             try {
@@ -712,6 +778,11 @@
         async function daftarkanAtauLanjutkanPerangkat(namaTamu) {
             if (!eventId || !deviceId) return { allowed: false, reason: 'missing_id' };
 
+            const check = await cekKuotaAcaraUntukPerangkatBaru();
+            if (!check.alreadyRegistered && check.isFull) {
+                return { allowed: false, reason: 'quota_full', maxGuests: check.maxGuests };
+            }
+
             const eventRef = db.collection('events').doc(eventId);
             const guestRef = eventRef.collection('guests').doc(deviceId);
 
@@ -742,12 +813,8 @@
                     };
                 }
 
-                const currentJoinedCount = parseInt(ev.joinedDeviceCount || 0, 10);
-                const currentRemaining = ev.remainingQuota !== undefined
-                    ? parseInt(ev.remainingQuota, 10)
-                    : (maxGuests === 9999 ? 9999 : Math.max(0, maxGuests - currentJoinedCount));
-
-                if (maxGuests !== 9999 && (currentJoinedCount >= maxGuests || currentRemaining <= 0)) {
+                const currentJoinedCount = Math.max(parseInt(ev.joinedDeviceCount || 0, 10), check.currentJoined || 0);
+                if (maxGuests !== 9999 && currentJoinedCount >= maxGuests) {
                     return { allowed: false, reason: 'quota_full', maxGuests };
                 }
 
@@ -773,6 +840,20 @@
                     guestName: cleanName,
                     maxGuests
                 };
+            }).catch((txErr) => {
+                console.warn("Transaksi kuota gagal, menggunakan fallback status kuota:", txErr);
+                if (check.alreadyRegistered) {
+                    return {
+                        allowed: true,
+                        returningDevice: true,
+                        guestName: (namaTamu || check.guestData.name || guestName || 'Tamu').trim(),
+                        maxGuests: check.maxGuests || 5
+                    };
+                }
+                if (check.isFull) {
+                    return { allowed: false, reason: 'quota_full', maxGuests: check.maxGuests || 5 };
+                }
+                return { allowed: true, returningDevice: false, guestName: (namaTamu || guestName || 'Tamu').trim(), maxGuests: check.maxGuests || 5 };
             });
         }
 
@@ -809,7 +890,6 @@
                 const rawLimit = currentEventData.guestPhotoLimit;
                 isUnlimitedPhotoLimit = rawLimit === 'unlimited' || Number(rawLimit) === 9999;
                 totalPhotoLimit = isUnlimitedPhotoLimit ? 9999 : (parseInt(rawLimit, 10) || 36);
-                muatKuotaPerangkat(totalPhotoLimit);
 
                 if (currentEventData.wallpaperUrl) {
                     document.getElementById('bgWallpaper').style.backgroundImage = `url('${currentEventData.wallpaperUrl}')`;
@@ -826,6 +906,14 @@
 
                 renderFilterPills(currentEventData.defaultFilter || 'original');
                 inisialisasiCountdownLogic(currentEventData);
+
+                const quotaCheck = await cekKuotaAcaraUntukPerangkatBaru();
+                if (!quotaCheck.alreadyRegistered && quotaCheck.isFull) {
+                    setQuotaFullState(true);
+                    return;
+                }
+
+                muatKuotaPerangkat(totalPhotoLimit);
 
                 if (pendingRetryQueue.length > 0) {
                     flushRetryQueue();
@@ -844,6 +932,13 @@
         });
 
         async function simpanNamaTamu() {
+            const quotaCheck = await cekKuotaAcaraUntukPerangkatBaru();
+            if (!quotaCheck.alreadyRegistered && quotaCheck.isFull) {
+                setQuotaFullState(true);
+                alert(translations[currentLang].quotaFullMsg);
+                return;
+            }
+
             const input = document.getElementById('inputGuestName').value.trim();
             if (!input) {
                 alert(currentLang === 'en' ? "Please enter your name!" : "Silakan masukkan nama Anda terlebih dahulu!");
@@ -865,11 +960,7 @@
             try {
                 const res = await daftarkanAtauLanjutkanPerangkat(nama);
                 if (!res.allowed && res.reason === 'quota_full') {
-                    isDeviceQuotaFull = true;
-                    deviceRemainingQuota = 0;
-                    simpanKuotaLokal();
-                    perbaruiTampilanKuota();
-                    updateSyncStatus(translations[currentLang].quotaFullMsg);
+                    setQuotaFullState(true);
                     alert(translations[currentLang].quotaFullMsg);
                 } else {
                     isDeviceQuotaFull = false;
@@ -989,7 +1080,9 @@
             if (selisih > 0) {
                 statusLabel.innerText = translations[currentLang].statusStarting;
                 timerGroup.style.display = 'flex';
-                guestInfo.innerText = translations[currentLang].readyShoot;
+                guestInfo.innerText = isDeviceQuotaFull
+                    ? translations[currentLang].quotaFullMsg
+                    : translations[currentLang].readyShoot;
 
                 const jam = Math.floor((selisih % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
                 const menit = Math.floor((selisih % (1000 * 60 * 60)) / (1000 * 60));
@@ -1000,7 +1093,9 @@
             } else if (sekarang >= start && sekarang <= end) {
                 statusLabel.innerText = translations[currentLang].statusLive;
                 timerGroup.style.display = 'none';
-                guestInfo.innerText = currentLang === 'en' ? `Ready, ${guestName}! Capture your best moments.` : `Siap, ${guestName}! Abadikan momen terbaikmu.`;
+                guestInfo.innerText = isDeviceQuotaFull
+                    ? translations[currentLang].quotaFullMsg
+                    : (currentLang === 'en' ? `Ready, ${guestName}! Capture your best moments.` : `Siap, ${guestName}! Abadikan momen terbaikmu.`);
 
                 statusCard.style.display = 'none';
                 cameraContainer.style.display = 'flex';
@@ -1086,7 +1181,14 @@
         }
 
         async function simpanFotoKeAlbumLangsung(dataUrl, consumesQuota) {
-            if (!eventId || !dataUrl) return;
+            if (!eventId || !dataUrl || isDeviceQuotaFull) return;
+
+            const quotaCheck = await cekKuotaAcaraUntukPerangkatBaru();
+            if (!quotaCheck.alreadyRegistered && quotaCheck.isFull) {
+                setQuotaFullState(true);
+                alert(translations[currentLang].quotaFullMsg);
+                return;
+            }
 
             const photoId = `p_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
             const payloadItem = {
