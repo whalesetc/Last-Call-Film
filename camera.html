@@ -321,6 +321,7 @@
         let isUnlimitedPhotoLimit = false;
         let totalPhotoLimit = 36;
         let deviceRemainingQuota = 36;
+        let isDeviceQuotaFull = false;
 
         let pendingRetryQueue = [];
         let isFlushingQueue = false;
@@ -341,7 +342,8 @@
                 statusLive: "🔴 ACARA SEDANG BERLANGSUNG",
                 statusEnded: "✨ ACARA TELAH BERAKHIR",
                 statusStarting: "KAMERA AKAN TERBUKA DALAM:",
-                readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!"
+                readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!",
+                quotaFullMsg: "Kuota tamu acara ini sudah penuh (1 perangkat = 1 slot)."
             },
             en: {
                 hoursLbl: "Hours",
@@ -356,7 +358,8 @@
                 statusLive: "🔴 EVENT IS LIVE",
                 statusEnded: "✨ EVENT HAS ENDED",
                 statusStarting: "CAMERA OPENS IN:",
-                readyShoot: "Your name is saved. You can shoot when the event starts!"
+                readyShoot: "Your name is saved. You can shoot when the event starts!",
+                quotaFullMsg: "Event guest quota is full (1 device = 1 slot)."
             }
         };
 
@@ -546,6 +549,13 @@
             const badge = document.getElementById('quotaBadgeText');
             const shutterBtn = document.getElementById('btnShutter');
 
+            if (isDeviceQuotaFull) {
+                badge.innerText = '0';
+                shutterBtn.disabled = true;
+                shutterBtn.style.opacity = '0.45';
+                return;
+            }
+
             if (isUnlimitedPhotoLimit) {
                 badge.innerText = '∞';
                 shutterBtn.disabled = false;
@@ -618,6 +628,73 @@
             retryTimer = setTimeout(() => {
                 flushRetryQueue();
             }, 3500);
+        }
+
+        async function daftarkanAtauLanjutkanPerangkat(namaTamu) {
+            if (!eventId || !deviceId) return { allowed: false, reason: 'missing_id' };
+
+            const eventRef = db.collection('events').doc(eventId);
+            const guestRef = eventRef.collection('guests').doc(deviceId);
+
+            return db.runTransaction(async (tx) => {
+                const eventSnap = await tx.get(eventRef);
+                if (!eventSnap.exists) {
+                    return { allowed: false, reason: 'event_not_found' };
+                }
+
+                const ev = eventSnap.data() || {};
+                const maxGuests = ev.quota === 9999 ? 9999 : Math.max(1, parseInt(ev.quota || 5, 10));
+                const guestSnap = await tx.get(guestRef);
+
+                if (guestSnap.exists) {
+                    const existingGuest = guestSnap.data() || {};
+                    const finalName = (namaTamu || existingGuest.name || guestName || 'Tamu').trim();
+                    tx.set(guestRef, {
+                        name: finalName,
+                        deviceId: deviceId,
+                        lastActiveAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+
+                    return {
+                        allowed: true,
+                        returningDevice: true,
+                        guestName: finalName,
+                        maxGuests
+                    };
+                }
+
+                const currentJoinedCount = parseInt(ev.joinedDeviceCount || 0, 10);
+                const currentRemaining = ev.remainingQuota !== undefined
+                    ? parseInt(ev.remainingQuota, 10)
+                    : (maxGuests === 9999 ? 9999 : Math.max(0, maxGuests - currentJoinedCount));
+
+                if (maxGuests !== 9999 && (currentJoinedCount >= maxGuests || currentRemaining <= 0)) {
+                    return { allowed: false, reason: 'quota_full', maxGuests };
+                }
+
+                const cleanName = (namaTamu || guestName || 'Tamu').trim();
+                const nextJoined = currentJoinedCount + 1;
+                const nextRemaining = maxGuests === 9999 ? 9999 : Math.max(0, maxGuests - nextJoined);
+
+                tx.set(guestRef, {
+                    name: cleanName,
+                    deviceId: deviceId,
+                    joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    lastActiveAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+
+                tx.update(eventRef, {
+                    joinedDeviceCount: nextJoined,
+                    remainingQuota: nextRemaining
+                });
+
+                return {
+                    allowed: true,
+                    returningDevice: false,
+                    guestName: cleanName,
+                    maxGuests
+                };
+            });
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -705,13 +782,24 @@
         async function catatKehadiranTamu(nama) {
             if (!nama || !eventId || !deviceId) return;
             try {
-                await db.collection('events').doc(eventId).collection('guests').doc(deviceId).set({
-                    name: nama,
-                    deviceId: deviceId,
-                    joinedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-            } catch(e) {
-                console.error("Gagal mencatat tamu:", e);
+                const res = await daftarkanAtauLanjutkanPerangkat(nama);
+                if (!res.allowed && res.reason === 'quota_full') {
+                    isDeviceQuotaFull = true;
+                    deviceRemainingQuota = 0;
+                    simpanKuotaLokal();
+                    perbaruiTampilanKuota();
+                    updateSyncStatus(translations[currentLang].quotaFullMsg);
+                    alert(translations[currentLang].quotaFullMsg);
+                } else {
+                    isDeviceQuotaFull = false;
+                    if (res.guestName) {
+                        guestName = res.guestName;
+                        setStorageItem(`tlc_guest_name_${storageScope}`, guestName);
+                    }
+                    perbaruiTampilanKuota();
+                }
+            } catch (e) {
+                console.error("Gagal mencatat/melanjutkan tamu:", e);
             }
         }
 
@@ -835,6 +923,7 @@
                 cameraContainer.style.display = 'flex';
 
                 if (!activeStream) startCameraStream();
+                perbaruiTampilanKuota();
             } else {
                 statusLabel.innerText = translations[currentLang].statusEnded;
                 timerGroup.style.display = 'none';
@@ -954,6 +1043,11 @@
             const nowShutter = Date.now();
             if (nowShutter - lastShutterTime < 250) return;
             lastShutterTime = nowShutter;
+
+            if (isDeviceQuotaFull) {
+                alert(translations[currentLang].quotaFullMsg);
+                return;
+            }
 
             const effectiveRemaining = isUnlimitedPhotoLimit ? 9999 : Math.max(0, deviceRemainingQuota - pendingRetryQueue.length);
             if (!isUnlimitedPhotoLimit && effectiveRemaining <= 0) return;
