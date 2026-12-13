@@ -1551,7 +1551,7 @@
             document.getElementById('qrCodeImageManage').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(linkKamera)}&margin=10`;
 
             inisialisasiDashboardCountdown(event.date, event.startTime, event.endTime);
-            muatDaftarPeserta(eventId);
+            muatDaftarPeserta(eventId, currentQuotaValue);
             showSection('manageEventSection');
         }
 
@@ -1568,16 +1568,16 @@
             }
         }
 
-        async function muatDaftarPeserta(eventId) {
+        async function muatDaftarPeserta(eventId, maxQuota = 5) {
             const container = document.getElementById('guestListContainer');
             const countBadge = document.getElementById('totalGuestsCount');
             container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 15px;">${currentLang === 'en' ? 'Loading participant data...' : 'Memuat data peserta...'}</div>`;
             
             try {
-                const snapshot = await db.collection('events').doc(eventId).collection('guests').orderBy('joinedAt', 'desc').get();
+                const snapshot = await db.collection('events').doc(eventId).collection('guests').orderBy('joinedAt', 'asc').get();
                 
                 if (snapshot.empty) {
-                    countBadge.innerText = "0";
+                    countBadge.innerText = maxQuota === 9999 ? "0" : `0 / ${maxQuota}`;
                     container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 15px;">${currentLang === 'en' ? 'No participants have joined yet.' : 'Belum ada peserta yang bergabung.'}</div>`;
                     return;
                 }
@@ -1587,17 +1587,18 @@
 
                 snapshot.forEach(doc => {
                     const data = doc.data();
-                    const key = data.deviceId || doc.id || (data.name ? data.name.trim().toLowerCase() : '');
+                    const key = (data.deviceId || doc.id || '').trim();
                     if (key && !seenKeys.has(key)) {
                         seenKeys.add(key);
                         uniqueGuests.push(data);
                     }
                 });
 
-                countBadge.innerText = uniqueGuests.length;
+                const displayedGuests = maxQuota === 9999 ? uniqueGuests : uniqueGuests.slice(0, maxQuota);
+                countBadge.innerText = maxQuota === 9999 ? String(displayedGuests.length) : `${displayedGuests.length} / ${maxQuota}`;
                 container.innerHTML = '';
 
-                uniqueGuests.forEach(data => {
+                displayedGuests.slice().reverse().forEach(data => {
                     const waktuJoin = data.joinedAt ? new Date(data.joinedAt.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : (currentLang === 'en' ? 'Just now' : 'Baru saja');
                     container.innerHTML += `
                         <div style="background: rgba(0,0,0,0.4); padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border-color);">
@@ -1606,6 +1607,14 @@
                         </div>
                     `;
                 });
+
+                const eventRef = db.collection('events').doc(eventId);
+                const actualCount = displayedGuests.length;
+                const actualRemaining = maxQuota === 9999 ? 9999 : Math.max(0, maxQuota - actualCount);
+                eventRef.update({
+                    joinedDeviceCount: actualCount,
+                    remainingQuota: actualRemaining
+                }).catch(() => {});
             } catch (err) {
                 console.error(err);
                 container.innerHTML = `<div style="color: var(--accent); font-size: 0.85rem; text-align: center; padding: 15px;">${currentLang === 'en' ? 'Failed to load participant list.' : 'Gagal memuat daftar peserta.'}</div>`;
@@ -1803,11 +1812,13 @@
                         if (doc.exists) {
                             let currentData = doc.data();
                             let currentQuota = currentData.quota || 0;
+                            let joinedCount = parseInt(currentData.joinedDeviceCount || 0, 10);
                             let added = pendingPaymentInfo.addedQuota || 0;
                             let newQuota = added === 9999 ? 9999 : currentQuota + added;
+                            let newRemaining = newQuota === 9999 ? 9999 : Math.max(0, newQuota - joinedCount);
                             await eventRef.update({
                                 quota: newQuota,
-                                remainingQuota: currentData.remainingQuota !== undefined ? currentData.remainingQuota + (added === 9999 ? 0 : added) : newQuota,
+                                remainingQuota: newRemaining,
                                 upgradePending: false,
                                 pendingQuota: 0,
                                 pendingPrice: 0
@@ -1815,11 +1826,15 @@
                             showToast(currentLang === 'en' ? "Quota successfully upgraded!" : "Kuota berhasil di-upgrade!");
                         }
                     } else {
+                        const eventRef = db.collection("events").doc(pendingPaymentInfo.eventId);
+                        const doc = await eventRef.get();
+                        let joinedCount = doc.exists ? parseInt(doc.data().joinedDeviceCount || 0, 10) : 0;
                         let finalQ = pendingPaymentInfo.targetQuota || 5;
-                        await db.collection("events").doc(pendingPaymentInfo.eventId).update({ 
+                        let finalRemaining = finalQ === 9999 ? 9999 : Math.max(0, finalQ - joinedCount);
+                        await eventRef.update({ 
                             status: "Aktif",
                             quota: finalQ,
-                            remainingQuota: finalQ,
+                            remainingQuota: finalRemaining,
                             pendingQuota: 0
                         });
                         showToast(currentLang === 'en' ? "Event successfully activated!" : "Acara berhasil diaktifkan!");
@@ -2070,7 +2085,11 @@
                     defaultFilter: document.getElementById('defaultFilter').value,
                     allowGuestFilter: document.getElementById('allowGuestFilter').checked,
                     guestPhotoLimit: guestPhotoLimitStored,
-                    quota: initialQuota, remainingQuota: initialQuota, pendingQuota: pendingQ, price: harga,
+                    quota: initialQuota,
+                    joinedDeviceCount: 0,
+                    remainingQuota: initialQuota,
+                    pendingQuota: pendingQ,
+                    price: harga,
                     wallpaperUrl: wallpaperFinalUrl,
                     status: harga === 0 ? "Aktif" : "Pending",
                     appliedPromo: usedVoucherCode || null,
