@@ -84,10 +84,10 @@
         .ed-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
         .ed-polaroid-stage { position: relative; min-height: 320px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 12px; }
-        .ed-polaroid { width: 175px; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 8px 8px 20px 8px; border-radius: 4px; box-shadow: 0 12px 26px rgba(43, 35, 29, 0.14); transition: transform 0.25s ease; }
+        .ed-polaroid { width: 145px; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 7px 7px 16px 7px; border-radius: 4px; box-shadow: 0 12px 26px rgba(43, 35, 29, 0.14); transition: transform 0.25s ease; }
         .ed-polaroid:hover { transform: translateY(-4px) rotate(0deg) scale(1.02) !important; z-index: 3; }
-        .ed-polaroid img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; filter: grayscale(100%) contrast(1.08); }
-        .ed-polaroid-cap { font-size: 0.68rem; font-weight: 600; margin-top: 8px; text-align: center; color: var(--text-light); }
+        .ed-polaroid img { width: 100%; height: 145px; object-fit: cover; display: block; filter: grayscale(100%) contrast(1.08); }
+        .ed-polaroid-cap { font-size: 0.65rem; font-weight: 600; margin-top: 7px; text-align: center; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .ed-pol-1 { transform: rotate(-6deg); }
         .ed-pol-2 { transform: rotate(4deg) translateY(14px); }
         .ed-pol-3 { transform: rotate(-3deg); }
@@ -95,13 +95,13 @@
         .ed-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
         .ed-section-title { font-size: 1.25rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-light); }
         .ed-line-stage { position: relative; border-top: 1px solid var(--border-color); padding-top: 22px; margin-bottom: 64px; }
-        .ed-line-track { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 10px; scroll-behavior: smooth; }
+        .ed-line-track { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-behavior: smooth; }
         .ed-line-track::-webkit-scrollbar { height: 5px; }
         .ed-line-track::-webkit-scrollbar-thumb { background: rgba(92, 71, 56, 0.25); border-radius: 3px; }
-        .ed-hang-card { min-width: 170px; background: var(--card-bg); border: 1px solid var(--border-color); padding: 8px 8px 14px 8px; border-radius: 6px; position: relative; flex-shrink: 0; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.08); }
-        .ed-pin { width: 10px; height: 10px; border-radius: 50%; background: var(--secondary-accent); margin: -13px auto 8px auto; box-shadow: 0 0 0 2px var(--bg-dark); }
-        .ed-hang-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; display: block; }
-        .ed-hang-label { font-size: 0.72rem; color: var(--text-muted); margin-top: 8px; text-align: center; font-weight: 500; }
+        .ed-hang-card { flex: 0 0 125px; width: 125px; max-width: 125px; background: var(--card-bg); border: 1px solid var(--border-color); padding: 6px 6px 10px 6px; border-radius: 6px; position: relative; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.08); }
+        .ed-pin { width: 10px; height: 10px; border-radius: 50%; background: var(--secondary-accent); margin: -11px auto 6px auto; box-shadow: 0 0 0 2px var(--bg-dark); }
+        .ed-hang-card img { width: 100%; height: 150px; max-height: 150px; object-fit: cover; border-radius: 4px; display: block; }
+        .ed-hang-label { font-size: 0.65rem; color: var(--text-muted); margin-top: 6px; text-align: center; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         .ed-statement-box { border: 1px solid var(--border-color); background: var(--card-bg); padding: 28px; border-radius: 10px; margin-bottom: 64px; text-align: center; box-shadow: 0 8px 20px rgba(43, 35, 29, 0.06); }
         .ed-statement-title { font-size: clamp(1.3rem, 2.5vw, 1.85rem); color: var(--text-light); margin-bottom: 12px; }
