@@ -1049,6 +1049,46 @@
             }
         };
 
+        async function muatFotoLandingDariFirestore() {
+            try {
+                const snap = await db.collection('siteSettings').doc('landingGallery').get();
+                if (!snap.exists) return;
+
+                const data = snap.data() || {};
+
+                if (Array.isArray(data.polaroids) && data.polaroids.length > 0) {
+                    const polImgs = document.querySelectorAll('.ed-polaroid img');
+                    const polCaps = document.querySelectorAll('.ed-polaroid-cap');
+                    data.polaroids.slice(0, 3).forEach((item, idx) => {
+                        if (!item || !item.url) return;
+                        if (polImgs[idx]) polImgs[idx].src = item.url;
+                        if (polCaps[idx] && item.label) polCaps[idx].innerText = item.label;
+                    });
+                }
+
+                if (Array.isArray(data.gallery) && data.gallery.length > 0) {
+                    const track = document.getElementById('landingFilmTrack');
+                    if (track) {
+                        track.innerHTML = data.gallery
+                            .filter(item => item && item.url)
+                            .map((item) => {
+                                const filterCls = item.filterClass || 'filter-original';
+                                const lbl = item.label || 'Original';
+                                return `
+                                    <div class="ed-hang-card">
+                                        <div class="ed-pin"></div>
+                                        <img src="${item.url}" class="${filterCls}" alt="${lbl}">
+                                        <div class="ed-hang-label">${lbl}</div>
+                                    </div>
+                                `;
+                            }).join('');
+                    }
+                }
+            } catch (err) {
+                console.warn("Gagal memuat foto landing dari Firestore:", err);
+            }
+        }
+
         function geserGaleriLanding(offset) {
             const track = document.getElementById('landingFilmTrack');
             if (track) track.scrollBy({ left: offset, behavior: 'smooth' });
@@ -1220,6 +1260,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            muatFotoLandingDariFirestore();
             setMinEventDate();
             initEditPhotoLimitPaymentTrigger();
             const promoInput = document.getElementById('promoCodeInput');
