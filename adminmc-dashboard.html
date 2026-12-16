@@ -271,7 +271,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
                     <div>
                         <h3 class="font-serif" style="font-size: 1.25rem; color: var(--accent); margin-bottom: 4px;">🖼️ Pengaturan Foto Halaman Utama (index.html)</h3>
-                        <p style="font-size: 0.83rem; color: var(--text-muted);">Atur 3 foto polaroid utama dan daftar foto galeri gantung, lalu klik simpan agar langsung berubah di halaman utama.</p>
+                        <p style="font-size: 0.83rem; color: var(--text-muted);">Atur 3 foto polaroid utama dan foto galeri gantung. Kosongkan keterangan jika ingin tampil polos tanpa keterangan.</p>
                     </div>
                     <div class="btn-group">
                         <button type="button" class="btn-act cancel" style="padding: 9px 14px;" onclick="tambahItemGaleriLanding()">+ Tambah Foto Galeri</button>
@@ -434,17 +434,17 @@
         ];
 
         const DEFAULT_LANDING_POLAROIDS = [
-            { label: "01 • Momen Hangat", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=400&q=80" },
-            { label: "02 • Suasana Asli", url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80" },
-            { label: "03 • Tanpa Aplikasi", url: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=400&q=80" }
+            { label: "Mudah digunakan", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=400&q=80" },
+            { label: "Suasana Asli", url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80" },
+            { label: "Tanpa Aplikasi", url: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=400&q=80" }
         ];
 
         const DEFAULT_LANDING_GALLERY = [
-            { label: "Gold 200", filterClass: "filter-gold", url: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=400&q=80" },
-            { label: "Portra 400", filterClass: "filter-portra", url: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80" },
-            { label: "90s Warm", filterClass: "filter-vintage90", url: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400&q=80" },
-            { label: "B&W Classic", filterClass: "filter-mono", url: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80" },
-            { label: "Ultramax", filterClass: "filter-ultramax", url: "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=400&q=80" }
+            { label: "", filterClass: "filter-gold", url: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=400&q=80" },
+            { label: "", filterClass: "filter-portra", url: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80" },
+            { label: "", filterClass: "filter-vintage90", url: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400&q=80" },
+            { label: "", filterClass: "filter-mono", url: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80" },
+            { label: "", filterClass: "filter-ultramax", url: "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=400&q=80" }
         ];
 
         let allEvents = [];
@@ -511,20 +511,29 @@
             }
         }
 
+        function stripLeadingNumber(rawText) {
+            if (!rawText) return '';
+            return String(rawText).replace(/^\s*\d+\s*[•\-\.]\s*/, '').trim();
+        }
+
         async function muatFotoLandingAdmin() {
             try {
                 const snap = await db.collection('siteSettings').doc('landingGallery').get();
                 if (snap.exists) {
                     const data = snap.data() || {};
                     if (Array.isArray(data.polaroids) && data.polaroids.length > 0) {
-                        landingPolaroidsDraft = [0, 1, 2].map((i) => ({
-                            label: data.polaroids[i]?.label || DEFAULT_LANDING_POLAROIDS[i].label,
-                            url: data.polaroids[i]?.url || DEFAULT_LANDING_POLAROIDS[i].url
-                        }));
+                        landingPolaroidsDraft = [0, 1, 2].map((i) => {
+                            const hasItem = !!data.polaroids[i];
+                            const rawLbl = hasItem ? (data.polaroids[i]?.label ?? '') : DEFAULT_LANDING_POLAROIDS[i].label;
+                            return {
+                                label: stripLeadingNumber(rawLbl),
+                                url: data.polaroids[i]?.url || DEFAULT_LANDING_POLAROIDS[i].url
+                            };
+                        });
                     }
                     if (Array.isArray(data.gallery) && data.gallery.length > 0) {
-                        landingGalleryDraft = data.gallery.map((g, idx) => ({
-                            label: g?.label || `Foto ${idx + 1}`,
+                        landingGalleryDraft = data.gallery.map((g) => ({
+                            label: (g?.label || '').trim(),
                             filterClass: g?.filterClass || 'filter-original',
                             url: g?.url || ''
                         }));
@@ -548,8 +557,8 @@
                     <div class="landing-item-box">
                         <label>Polaroid #${i + 1}</label>
                         <img src="${item.url || ''}" alt="Preview Polaroid ${i + 1}" class="landing-thumb-preview" id="polPreview_${i}">
-                        <label>Caption</label>
-                        <input type="text" value="${item.label || ''}" oninput="landingPolaroidsDraft[${i}].label = this.value">
+                        <label>Keterangan (Kosongkan jika tanpa keterangan)</label>
+                        <input type="text" value="${item.label || ''}" placeholder="Kosongkan untuk tanpa keterangan" oninput="landingPolaroidsDraft[${i}].label = this.value">
                         <label>URL Gambar</label>
                         <input type="url" value="${item.url || ''}" placeholder="https://..." oninput="landingPolaroidsDraft[${i}].url = this.value; document.getElementById('polPreview_${i}').src = this.value;">
                     </div>
@@ -565,8 +574,8 @@
                             <button type="button" class="btn-act delete" onclick="hapusItemGaleriLanding(${idx})">Hapus</button>
                         </div>
                         <img src="${item.url || ''}" alt="Preview Galeri ${idx + 1}" class="landing-thumb-preview" id="galPreview_${idx}">
-                        <label>Label</label>
-                        <input type="text" value="${item.label || ''}" oninput="landingGalleryDraft[${idx}].label = this.value">
+                        <label>Keterangan (Kosongkan jika tanpa keterangan)</label>
+                        <input type="text" value="${item.label || ''}" placeholder="Kosongkan untuk tanpa keterangan" oninput="landingGalleryDraft[${idx}].label = this.value">
                         <label>URL Gambar</label>
                         <input type="url" value="${item.url || ''}" placeholder="https://..." oninput="landingGalleryDraft[${idx}].url = this.value; document.getElementById('galPreview_${idx}').src = this.value;">
                         <label>Filter</label>
@@ -587,7 +596,7 @@
 
         function tambahItemGaleriLanding() {
             landingGalleryDraft.push({
-                label: `Foto ${landingGalleryDraft.length + 1}`,
+                label: "",
                 filterClass: 'filter-original',
                 url: ''
             });
@@ -606,14 +615,17 @@
             if (statusEl) statusEl.innerText = '';
 
             try {
-                const cleanPolaroids = [0, 1, 2].map((i) => ({
-                    label: (landingPolaroidsDraft[i]?.label || '').trim() || DEFAULT_LANDING_POLAROIDS[i].label,
-                    url: (landingPolaroidsDraft[i]?.url || '').trim() || DEFAULT_LANDING_POLAROIDS[i].url
-                }));
+                const cleanPolaroids = [0, 1, 2].map((i) => {
+                    const rawCap = stripLeadingNumber(landingPolaroidsDraft[i]?.label || '');
+                    return {
+                        label: rawCap,
+                        url: (landingPolaroidsDraft[i]?.url || '').trim() || DEFAULT_LANDING_POLAROIDS[i].url
+                    };
+                });
 
                 const cleanGallery = landingGalleryDraft
-                    .map((g, i) => ({
-                        label: (g?.label || '').trim() || `Foto ${i + 1}`,
+                    .map((g) => ({
+                        label: (g?.label || '').trim(),
                         filterClass: g?.filterClass || 'filter-original',
                         url: (g?.url || '').trim()
                     }))
