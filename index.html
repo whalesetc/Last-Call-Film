@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>memoircam • Buat Acara</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet">
     
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-auth-compat.js"></script>
@@ -28,12 +30,12 @@
             --secondary-accent: #A66A5E; 
             --border-color: rgba(92, 71, 56, 0.28); 
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-        body { background-color: var(--bg-dark); color: var(--text-light); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
-        .font-serif { font-family: 'Playfair Display', serif; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .font-serif { font-family: 'Playfair Display', Georgia, serif; }
 
         nav { padding: 14px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(243, 236, 224, 0.94); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
-        .logo { font-size: 1.3rem; font-weight: 700; color: var(--text-light); cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: 0.2s; letter-spacing: 0.2px; }
+        .logo { font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; font-weight: 700; color: var(--text-light); cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: 0.2s; letter-spacing: 0.2px; line-height: 1.2; }
         .logo:hover { opacity: 0.88; }
         .logo-img { width: 34px; height: 34px; object-fit: cover; border-radius: 7px; background: #FAF6EE; border: 1px solid var(--border-color); padding: 2px; flex-shrink: 0; box-shadow: 0 2px 6px rgba(43, 35, 29, 0.08); }
         
@@ -79,8 +81,8 @@
         #landingPage { max-width: 1120px; padding-top: 32px; padding-bottom: 60px; text-align: left; position: relative; }
         .ed-hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 36px; align-items: center; margin-bottom: 64px; }
         .ed-kicker { font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--secondary-accent); margin-bottom: 10px; font-weight: 700; }
-        .hero-title { font-size: clamp(2.1rem, 4.2vw, 3.2rem); margin-bottom: 14px; line-height: 1.15; color: var(--text-light); }
-        .text-accent { color: var(--secondary-accent); font-style: italic; }
+        .hero-title { font-family: 'Playfair Display', Georgia, serif; font-size: clamp(2.1rem, 4.2vw, 3.2rem); font-weight: 700; margin-bottom: 14px; line-height: 1.15; color: var(--text-light); }
+        .text-accent { font-family: 'Playfair Display', Georgia, serif; color: var(--secondary-accent); font-style: italic; font-weight: 700; }
         .hero-subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.65; }
         .ed-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
@@ -88,13 +90,13 @@
         .ed-polaroid { width: 145px; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 7px 7px 22px 7px; border-radius: 4px; box-shadow: 0 12px 26px rgba(43, 35, 29, 0.14); transition: transform 0.25s ease; }
         .ed-polaroid:hover { transform: translateY(-4px) rotate(0deg) scale(1.02) !important; z-index: 3; }
         .ed-polaroid img { width: 100%; height: 145px; object-fit: cover; display: block; filter: grayscale(100%) contrast(1.08); }
-        .ed-polaroid-cap { font-size: 0.65rem; font-weight: 600; margin-top: 7px; text-align: center; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
+        .ed-polaroid-cap { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 0.65rem; font-weight: 600; margin-top: 7px; text-align: center; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
         .ed-pol-1 { transform: rotate(-6deg); }
         .ed-pol-2 { transform: rotate(4deg) translateY(14px); }
         .ed-pol-3 { transform: rotate(-3deg); }
 
         .ed-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-        .ed-section-title { font-size: 1.25rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-light); }
+        .ed-section-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; letter-spacing: 1px; text-transform: uppercase; color: var(--text-light); }
         .ed-line-stage { position: relative; border-top: 1px solid var(--border-color); padding-top: 22px; margin-bottom: 64px; }
         .ed-line-track { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-behavior: smooth; }
         .ed-line-track::-webkit-scrollbar { height: 5px; }
@@ -244,8 +246,8 @@
     <div id="customToast"></div>
 
     <nav>
-        <div class="logo font-serif" onclick="location.reload()">
-            <img src="assets/logo-mc.png" alt="Logo MC MEMOIRCAM" class="logo-img" onerror="this.style.display='none';">
+        <div class="logo" onclick="location.reload()">
+            <img src="logo-mc.png" alt="Logo MC MEMOIRCAM" class="logo-img" onerror="this.style.display='none';">
             <span>memoircam</span>
         </div>
         
@@ -267,7 +269,7 @@
         <div class="ed-hero">
             <div>
                 <div class="ed-kicker" data-i18n="heroBadge">✧ Digital Disposable Camera untuk Acaramu</div>
-                <h1 class="hero-title font-serif"><span data-i18n="heroTitle1">Kamera di Tangan Tamu.</span><br><span class="text-accent" data-i18n="heroTitle2">Nostalgia di Setiap Jepretan.</span></h1>
+                <h1 class="hero-title"><span data-i18n="heroTitle1">Kamera di Tangan Tamu.</span><br><span class="text-accent" data-i18n="heroTitle2">Nostalgia di Setiap Jepretan.</span></h1>
                 <p class="hero-subtitle" data-i18n="heroSubtitle">Hadirkan pengalaman memotret ala disposable camera jadul langsung di ponsel tamu undangan Anda. Cukup scan QR, habiskan batas jepretan, dan ciptakan galeri kenangan autentik tanpa perlu mengunduh aplikasi apa pun.</p>
                 <div class="ed-hero-actions">
                     <button class="btn-primary" onclick="bukaAuthModal()" style="font-size: 0.95rem; padding: 13px 24px;" data-i18n="createEventBtn">Buat Acara Sekarang</button>
@@ -293,7 +295,7 @@
 
         <div class="ed-line-stage">
             <div class="ed-section-head">
-                <h2 class="ed-section-title font-serif">Galeri &amp; Filter</h2>
+                <h2 class="ed-section-title">Galeri &amp; Filter</h2>
                 <div style="display: flex; gap: 6px;">
                     <button type="button" class="btn-outline" style="padding: 6px 12px;" onclick="geserGaleriLanding(-220)" aria-label="Geser Kiri">&lsaquo;</button>
                     <button type="button" class="btn-outline" style="padding: 6px 12px;" onclick="geserGaleriLanding(220)" aria-label="Geser Kanan">&rsaquo;</button>
