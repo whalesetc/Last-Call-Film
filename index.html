@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>memoircam.web.id • Buat Acara</title>
+    <title>memoircam • Buat Acara</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
     
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
@@ -32,10 +32,10 @@
         body { background-color: var(--bg-dark); color: var(--text-light); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
         .font-serif { font-family: 'Playfair Display', serif; }
 
-        nav { padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(243, 236, 224, 0.94); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
-        .logo { font-size: 1.25rem; font-weight: 700; color: var(--text-light); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s;}
-        .logo:hover { opacity: 0.85; }
-        .logo-img { width: 32px; height: 32px; object-fit: contain; border-radius: 6px; background: #FAF6EE; border: 1px solid var(--border-color); padding: 2px; flex-shrink: 0; }
+        nav { padding: 14px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(243, 236, 224, 0.94); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
+        .logo { font-size: 1.3rem; font-weight: 700; color: var(--text-light); cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: 0.2s; letter-spacing: 0.2px; }
+        .logo:hover { opacity: 0.88; }
+        .logo-img { width: 34px; height: 34px; object-fit: cover; border-radius: 7px; background: #FAF6EE; border: 1px solid var(--border-color); padding: 2px; flex-shrink: 0; box-shadow: 0 2px 6px rgba(43, 35, 29, 0.08); }
         
         .nav-right-container { display: flex; align-items: center; gap: 15px; }
         
@@ -246,7 +246,7 @@
     <nav>
         <div class="logo font-serif" onclick="location.reload()">
             <img src="assets/logo-mc.png" alt="Logo MC MEMOIRCAM" class="logo-img" onerror="this.style.display='none';">
-            memoircam.web.id
+            <span>memoircam</span>
         </div>
         
         <div class="nav-right-container">
@@ -324,7 +324,7 @@
         </div>
 
         <div class="ed-statement-box">
-            <h2 class="ed-statement-title font-serif">MEMOIRCAM.WEB.ID • DIGITAL DISPOSABLE CAMERA</h2>
+            <h2 class="ed-statement-title font-serif">MEMOIRCAM • DIGITAL DISPOSABLE CAMERA</h2>
             <p class="ed-statement-copy">Dirancang untuk pernikahan, ulang tahun, dan berbagai perayaan agar setiap sudut cerita tamu terekam spontan—cukup pindai QR, atur batas jepretan, dan unduh seluruh album dalam satu paket ZIP.</p>
             <div class="ed-pill-row">
                 <span class="ed-pill">Akses QR Instan</span>
@@ -358,7 +358,7 @@
             <div>
                 <div class="ed-chapter-tag">Contacts</div>
                 <h2 class="font-serif" style="font-size: 1.5rem; margin: 6px 0 8px 0;">Punya Pertanyaan?</h2>
-                <p style="font-size: 0.85rem; color: var(--text-muted);">Kirim pesan singkat untuk kebutuhan paket acara atau bantuan teknis memoircam.web.id.</p>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">Kirim pesan singkat untuk kebutuhan paket acara atau bantuan teknis memoircam.</p>
             </div>
             <form class="ed-contact-form" onsubmit="kirimKontakLanding(event)">
                 <input type="text" id="contactName" class="form-control" placeholder="Nama" required>
@@ -368,7 +368,7 @@
         </div>
 
         <div class="ed-footer-bar">
-            <span>memoircam.web.id</span>
+            <span>memoircam</span>
             <div style="display: flex; gap: 16px;">
                 <a href="#" onclick="bukaCaraKerjaModal(); return false;" style="color: var(--text-muted); text-decoration: none;">Cara Kerja</a>
                 <a href="#" onclick="bukaAuthModal(); return false;" style="color: var(--text-muted); text-decoration: none;">Masuk</a>
@@ -380,7 +380,7 @@
     <div class="auth-modal" id="caraKerjaModal">
         <div class="auth-box" style="max-width: 550px; max-height: 85vh; overflow-y: auto;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                <h3 class="font-serif" style="color: var(--text-light); font-size: 1.3rem; margin: 0;" data-i18n="howItWorksTitle">Cara Kerja memoircam.web.id</h3>
+                <h3 class="font-serif" style="color: var(--text-light); font-size: 1.3rem; margin: 0;" data-i18n="howItWorksTitle">Cara Kerja memoircam</h3>
                 <span class="auth-close" style="position: static; font-size: 1.3rem;" onclick="tutupCaraKerjaModal()">✖</span>
             </div>
 
@@ -877,7 +877,7 @@
                 heroSubtitle: "Hadirkan pengalaman memotret ala disposable camera jadul langsung di ponsel tamu undangan Anda. Cukup scan QR, habiskan batas jepretan, dan ciptakan galeri kenangan autentik tanpa perlu mengunduh aplikasi apa pun.",
                 createEventBtn: "Buat Acara Sekarang",
                 howItWorksBtn: "Cara Kerja",
-                howItWorksTitle: "Cara Kerja memoircam.web.id",
+                howItWorksTitle: "Cara Kerja memoircam",
                 howItWorksDesc: "Menghadirkan kembali keseruan kamera disposabel jadul di era digital kini jauh lebih mudah dan tanpa ribet. Cukup ikuti langkah-langkah sederhana berikut:",
                 step1Title: "1. Untuk Penyelenggara (Host)",
                 step1Desc: "Daftar atau masuk ke akun Anda, pilih jenis acara dan paket kuota tamu. Kustomisasi teks sambutan serta wallpaper estetik, tentukan waktu acara, lalu cetak QR Code unik untuk ditaruh di meja undangan.",
@@ -971,7 +971,7 @@
                 heroSubtitle: "Bring the vintage disposable camera experience directly to your guests' smartphones. Just scan the QR, use up the shot limit, and create an authentic memory gallery without downloading any app.",
                 createEventBtn: "Create Event Now",
                 howItWorksBtn: "How It Works",
-                howItWorksTitle: "How memoircam.web.id Works",
+                howItWorksTitle: "How memoircam Works",
                 howItWorksDesc: "Bringing back the excitement of vintage disposable cameras in the digital era is now much easier. Just follow these simple steps:",
                 step1Title: "1. For Hosts",
                 step1Desc: "Sign up or log in, choose your event type and guest quota package. Customize your greeting text and aesthetic wallpaper, set the event schedule, and print your unique QR code for the tables.",
@@ -1114,7 +1114,7 @@
             e.preventDefault();
             const nama = document.getElementById('contactName').value.trim();
             const email = document.getElementById('contactEmail').value.trim();
-            const pesan = `Halo admin memoircam.web.id, saya *${nama}* (${email}) ingin bertanya seputar layanan memoircam.web.id.`;
+            const pesan = `Halo admin memoircam, saya *${nama}* (${email}) ingin bertanya seputar layanan memoircam.`;
             window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(pesan)}`, '_blank');
         }
 
@@ -1976,8 +1976,8 @@
         function konfirmasiCryptoWA() {
             let hargaUSD = (pendingPaymentInfo.price / 15000).toFixed(2);
             const pesan = currentLang === 'en' 
-                ? `Hello admin memoircam.web.id! 🪙%0A%0AI have made a crypto payment transfer:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total Bill:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0APlease verify and activate my event. Thank you!`
-                : `Halo admin memoircam.web.id! 🪙%0A%0ASaya sudah melakukan transfer pembayaran via Crypto:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total Tagihan:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0AMohon verifikasi dan aktifkan acara saya. Terima kasih!`;
+                ? `Hello admin memoircam! 🪙%0A%0AI have made a crypto payment transfer:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total Bill:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0APlease verify and activate my event. Thank you!`
+                : `Halo admin memoircam! 🪙%0A%0ASaya sudah melakukan transfer pembayaran via Crypto:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total Tagihan:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})%0A%0AMohon verifikasi dan aktifkan acara saya. Terima kasih!`;
             window.open(`https://wa.me/${ADMIN_WA}?text=${pesan}`, '_blank');
         }
 
@@ -2152,8 +2152,8 @@
         document.getElementById('btnConfirmWA').addEventListener('click', () => {
             let hargaUSD = (pendingPaymentInfo.price / 15000).toFixed(2);
             const pesan = currentLang === 'en'
-                ? `Hello admin memoircam.web.id! 📸%0A%0AI have made a transfer for payment:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`
-                : `Halo admin memoircam.web.id! 📸%0A%0ASaya sudah melakukan transfer untuk pembayaran:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`;
+                ? `Hello admin memoircam! 📸%0A%0AI have made a transfer for payment:%0A%0A📌 *Type:* ${pendingPaymentInfo.type}%0A📛 *Event Name:* ${pendingPaymentInfo.name}%0A📦 *Package:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`
+                : `Halo admin memoircam! 📸%0A%0ASaya sudah melakukan transfer untuk pembayaran:%0A%0A📌 *Jenis:* ${pendingPaymentInfo.type}%0A📛 *Nama Acara:* ${pendingPaymentInfo.name}%0A📦 *Paket:* ${pendingPaymentInfo.package}%0A💰 *Total:* Rp ${pendingPaymentInfo.price.toLocaleString('id-ID')} ($${hargaUSD})`;
             window.open(`https://wa.me/${ADMIN_WA}?text=${pesan}`, '_blank');
         });
 
