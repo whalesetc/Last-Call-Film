@@ -84,10 +84,11 @@
         .ed-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
         .ed-polaroid-stage { position: relative; min-height: 320px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 12px; }
-        .ed-polaroid { width: 145px; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 7px 7px 16px 7px; border-radius: 4px; box-shadow: 0 12px 26px rgba(43, 35, 29, 0.14); transition: transform 0.25s ease; }
+        .ed-polaroid { width: 145px; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 7px; border-radius: 4px; box-shadow: 0 12px 26px rgba(43, 35, 29, 0.14); transition: transform 0.25s ease; }
         .ed-polaroid:hover { transform: translateY(-4px) rotate(0deg) scale(1.02) !important; z-index: 3; }
         .ed-polaroid img { width: 100%; height: 145px; object-fit: cover; display: block; filter: grayscale(100%) contrast(1.08); }
         .ed-polaroid-cap { font-size: 0.65rem; font-weight: 600; margin-top: 7px; text-align: center; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ed-polaroid-cap:empty { display: none; }
         .ed-pol-1 { transform: rotate(-6deg); }
         .ed-pol-2 { transform: rotate(4deg) translateY(14px); }
         .ed-pol-3 { transform: rotate(-3deg); }
@@ -98,10 +99,10 @@
         .ed-line-track { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-behavior: smooth; }
         .ed-line-track::-webkit-scrollbar { height: 5px; }
         .ed-line-track::-webkit-scrollbar-thumb { background: rgba(92, 71, 56, 0.25); border-radius: 3px; }
-        .ed-hang-card { flex: 0 0 125px; width: 125px; max-width: 125px; background: var(--card-bg); border: 1px solid var(--border-color); padding: 6px 6px 10px 6px; border-radius: 6px; position: relative; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.08); }
+        .ed-hang-card { flex: 0 0 125px; width: 125px; max-width: 125px; background: #FFFDF9; border: 1px solid var(--border-color); padding: 6px; border-radius: 6px; position: relative; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.08); }
         .ed-pin { width: 10px; height: 10px; border-radius: 50%; background: var(--secondary-accent); margin: -11px auto 6px auto; box-shadow: 0 0 0 2px var(--bg-dark); }
         .ed-hang-card img { width: 100%; height: 150px; max-height: 150px; object-fit: cover; border-radius: 4px; display: block; }
-        .ed-hang-label { font-size: 0.65rem; color: var(--text-muted); margin-top: 6px; text-align: center; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ed-hang-label { display: none; }
 
         .ed-statement-box { border: 1px solid var(--border-color); background: var(--card-bg); padding: 28px; border-radius: 10px; margin-bottom: 64px; text-align: center; box-shadow: 0 8px 20px rgba(43, 35, 29, 0.06); }
         .ed-statement-title { font-size: clamp(1.3rem, 2.5vw, 1.85rem); color: var(--text-light); margin-bottom: 12px; }
@@ -280,15 +281,15 @@
             <div class="ed-polaroid-stage">
                 <div class="ed-polaroid ed-pol-1">
                     <img src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=400&q=80" alt="Momen Acara">
-                    <div class="ed-polaroid-cap">01 • Momen Hangat</div>
+                    <div class="ed-polaroid-cap">Mudah digunakan</div>
                 </div>
                 <div class="ed-polaroid ed-pol-2">
                     <img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80" alt="Suasana Perayaan">
-                    <div class="ed-polaroid-cap">02 • Suasana Asli</div>
+                    <div class="ed-polaroid-cap">Suasana Asli</div>
                 </div>
                 <div class="ed-polaroid ed-pol-3">
                     <img src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=400&q=80" alt="Kenangan Tamu">
-                    <div class="ed-polaroid-cap">03 • Tanpa Aplikasi</div>
+                    <div class="ed-polaroid-cap">Tanpa Aplikasi</div>
                 </div>
             </div>
         </div>
@@ -304,28 +305,23 @@
             <div class="ed-line-track" id="landingFilmTrack">
                 <div class="ed-hang-card">
                     <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=400&q=80" class="filter-gold" alt="Gold 200">
-                    <div class="ed-hang-label">Gold 200</div>
+                    <img src="https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=400&q=80" class="filter-gold" alt="Galeri">
                 </div>
                 <div class="ed-hang-card">
                     <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80" class="filter-portra" alt="Portra 400">
-                    <div class="ed-hang-label">Portra 400</div>
+                    <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80" class="filter-portra" alt="Galeri">
                 </div>
                 <div class="ed-hang-card">
                     <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400&q=80" class="filter-vintage90" alt="90s Warm">
-                    <div class="ed-hang-label">90s Warm</div>
+                    <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400&q=80" class="filter-vintage90" alt="Galeri">
                 </div>
                 <div class="ed-hang-card">
                     <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80" class="filter-mono" alt="B&amp;W">
-                    <div class="ed-hang-label">B&amp;W Classic</div>
+                    <img src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80" class="filter-mono" alt="Galeri">
                 </div>
                 <div class="ed-hang-card">
                     <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=400&q=80" class="filter-ultramax" alt="Ultramax">
-                    <div class="ed-hang-label">Ultramax</div>
+                    <img src="https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=400&q=80" class="filter-ultramax" alt="Galeri">
                 </div>
             </div>
         </div>
@@ -1066,6 +1062,11 @@
             }
         };
 
+        function sanitizePolaroidCapText(rawText) {
+            if (!rawText) return '';
+            return String(rawText).replace(/^\s*\d+\s*[•\-\.]\s*/, '').trim();
+        }
+
         async function muatFotoLandingDariFirestore() {
             try {
                 const snap = await db.collection('siteSettings').doc('landingGallery').get();
@@ -1079,7 +1080,11 @@
                     data.polaroids.slice(0, 3).forEach((item, idx) => {
                         if (!item || !item.url) return;
                         if (polImgs[idx]) polImgs[idx].src = item.url;
-                        if (polCaps[idx] && item.label) polCaps[idx].innerText = item.label;
+                        if (polCaps[idx]) {
+                            const cleanCap = sanitizePolaroidCapText(item.label || '');
+                            polCaps[idx].innerText = cleanCap;
+                            polCaps[idx].style.display = cleanCap ? 'block' : 'none';
+                        }
                     });
                 }
 
@@ -1090,12 +1095,10 @@
                             .filter(item => item && item.url)
                             .map((item) => {
                                 const filterCls = item.filterClass || 'filter-original';
-                                const lbl = item.label || 'Original';
                                 return `
                                     <div class="ed-hang-card">
                                         <div class="ed-pin"></div>
-                                        <img src="${item.url}" class="${filterCls}" alt="${lbl}">
-                                        <div class="ed-hang-label">${lbl}</div>
+                                        <img src="${item.url}" class="${filterCls}" alt="Galeri">
                                     </div>
                                 `;
                             }).join('');
@@ -2351,7 +2354,6 @@
 
             let harga = hargaPaketSetelahDiskon + photoLimitAddonPrice;
 
-            // Kuota penuh langsung aktif bila gratis; jika ada tagihan, kuota awal ditahan di 5 dan terupgrade penuh setelah pembayaran selesai
             let initialQuota = harga === 0 ? kuota : 5;
             let pendingQ = harga === 0 ? 0 : kuota;
             let storedPhotoLimit = harga === 0 ? guestPhotoLimitStored : 5;
