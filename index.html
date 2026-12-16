@@ -35,7 +35,7 @@
         .font-serif { font-family: 'Playfair Display', serif; }
 
                                 nav { padding: 6px 5% !important; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(243, 236, 224, 0.94); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-        .logo {
+                .logo {
             font-family: 'Playfair Display', Georgia, serif;
             font-size: 1.35rem;
             font-weight: 700;
@@ -43,7 +43,7 @@
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 10px;
+            gap: 0px !important;
             line-height: 1.2;
             letter-spacing: 0.2px;
         }
@@ -60,7 +60,7 @@
             height: 124px !important;
             width: auto !important;
             max-width: 170px !important;
-            margin: -48px 0 !important;
+            margin: -34px -12px -52px 0 !important;
             object-fit: contain !important;
             border-radius: 0 !important;
             background: transparent !important;
@@ -71,11 +71,11 @@
         }
 
         @media (max-width: 768px) {
-            nav { padding: 6px 4% !important; }
+            nav { padding: 12px 4% 6px 4% !important; }
             .logo-img {
                 height: 96px !important;
                 max-width: 135px !important;
-                margin: -34px 0 !important;
+                margin: -24px -8px -38px 0 !important;
             }
         }
         
