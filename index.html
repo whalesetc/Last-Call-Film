@@ -35,6 +35,7 @@
         nav { padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(243, 236, 224, 0.94); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
         .logo { font-size: 1.25rem; font-weight: 700; color: var(--text-light); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s;}
         .logo:hover { opacity: 0.85; }
+        .logo-img { width: 32px; height: 32px; object-fit: contain; border-radius: 6px; background: #FAF6EE; border: 1px solid var(--border-color); padding: 2px; flex-shrink: 0; }
         
         .nav-right-container { display: flex; align-items: center; gap: 15px; }
         
@@ -84,11 +85,10 @@
         .ed-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
         .ed-polaroid-stage { position: relative; min-height: 320px; display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 12px; }
-        .ed-polaroid { width: 145px; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 7px; border-radius: 4px; box-shadow: 0 12px 26px rgba(43, 35, 29, 0.14); transition: transform 0.25s ease; }
+        .ed-polaroid { width: 145px; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 7px 7px 22px 7px; border-radius: 4px; box-shadow: 0 12px 26px rgba(43, 35, 29, 0.14); transition: transform 0.25s ease; }
         .ed-polaroid:hover { transform: translateY(-4px) rotate(0deg) scale(1.02) !important; z-index: 3; }
         .ed-polaroid img { width: 100%; height: 145px; object-fit: cover; display: block; filter: grayscale(100%) contrast(1.08); }
-        .ed-polaroid-cap { font-size: 0.65rem; font-weight: 600; margin-top: 7px; text-align: center; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ed-polaroid-cap:empty { display: none; }
+        .ed-polaroid-cap { font-size: 0.65rem; font-weight: 600; margin-top: 7px; text-align: center; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
         .ed-pol-1 { transform: rotate(-6deg); }
         .ed-pol-2 { transform: rotate(4deg) translateY(14px); }
         .ed-pol-3 { transform: rotate(-3deg); }
@@ -99,7 +99,7 @@
         .ed-line-track { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-behavior: smooth; }
         .ed-line-track::-webkit-scrollbar { height: 5px; }
         .ed-line-track::-webkit-scrollbar-thumb { background: rgba(92, 71, 56, 0.25); border-radius: 3px; }
-        .ed-hang-card { flex: 0 0 125px; width: 125px; max-width: 125px; background: #FFFDF9; border: 1px solid var(--border-color); padding: 6px; border-radius: 6px; position: relative; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.08); }
+        .ed-hang-card { flex: 0 0 125px; width: 125px; max-width: 125px; background: #FFFDF9; border: 1px solid var(--border-color); padding: 6px 6px 22px 6px; border-radius: 6px; position: relative; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.08); }
         .ed-pin { width: 10px; height: 10px; border-radius: 50%; background: var(--secondary-accent); margin: -11px auto 6px auto; box-shadow: 0 0 0 2px var(--bg-dark); }
         .ed-hang-card img { width: 100%; height: 150px; max-height: 150px; object-fit: cover; border-radius: 4px; display: block; }
         .ed-hang-label { display: none; }
@@ -245,10 +245,7 @@
 
     <nav>
         <div class="logo font-serif" onclick="location.reload()">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
-                <line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line>
-            </svg>
+            <img src="assets/logo-mc.png" alt="Logo MC MEMOIRCAM" class="logo-img" onerror="this.style.display='none';">
             memoircam.web.id
         </div>
         
@@ -1083,7 +1080,6 @@
                         if (polCaps[idx]) {
                             const cleanCap = sanitizePolaroidCapText(item.label || '');
                             polCaps[idx].innerText = cleanCap;
-                            polCaps[idx].style.display = cleanCap ? 'block' : 'none';
                         }
                     });
                 }
