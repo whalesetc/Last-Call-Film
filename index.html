@@ -286,7 +286,7 @@
     <div id="customToast"></div>
 
     <nav>
-        <div class="logo" onclick="location.reload()">
+                <div class="logo" onclick="klikLogo()">
     <img src="logo-mc.PNG" alt="Logo MC MEMOIRCAM" class="logo-img" onerror="this.style.display='none';">
     <span>memoircam</span>
 </div>
@@ -1762,6 +1762,14 @@
             document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active-section'));
             document.getElementById(sectionId).classList.add('active-section');
             if (dashboardCountdownInterval && sectionId !== 'manageEventSection') clearInterval(dashboardCountdownInterval);
+        }
+
+                function klikLogo() {
+            if (currentUser) {
+                bukaDasbor();
+            } else {
+                showSection('landingPage');
+            }
         }
 
         function bukaDasbor() { showSection('customerDashboard'); muatAcaraSaya(); }
