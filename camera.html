@@ -66,7 +66,36 @@
         }
 
         .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; max-width: 400px; flex-shrink: 0; }
-        .brand-mini { font-size: 0.75rem; font-weight: 700; color: var(--text-light); letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px; }
+                .brand-mini { font-size: 0.85rem; font-weight: 700; color: var(--text-light); letter-spacing: 0.3px; display: flex; align-items: center; gap: 8px; }
+        .mc-logo-badge {
+            position: relative;
+            font-family: 'Playfair Display', serif;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-light);
+            line-height: 1;
+            padding: 3px 5px;
+            letter-spacing: -0.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mc-logo-badge::before,
+        .mc-logo-badge::after,
+        .mc-logo-badge span::before,
+        .mc-logo-badge span::after {
+            content: '';
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-color: var(--accent);
+            border-style: solid;
+            opacity: 0.75;
+        }
+        .mc-logo-badge::before { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+        .mc-logo-badge::after { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+        .mc-logo-badge span::before { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+        .mc-logo-badge span::after { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
         
         .lang-selector { display: flex; align-items: center; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 2px 6px; gap: 4px; font-size: 0.6rem; }
         .lang-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-weight: 600; padding: 2px 4px; border-radius: 4px; transition: 0.2s; }
@@ -186,12 +215,9 @@
 
     <div class="camera-wrapper">
         <div class="top-bar">
-            <div class="brand-mini font-serif">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
-                    <line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line>
-                </svg>
-                memoircam.web.id
+                        <div class="brand-mini font-serif">
+                <div class="mc-logo-badge"><span>MC</span></div>
+                <span>memoircam</span>
             </div>
             <div class="lang-selector">
                 <button class="lang-btn active" id="langIdBtn" onclick="changeLanguage('id')">ID</button>
