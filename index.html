@@ -137,14 +137,123 @@
 
         .ed-section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
         .ed-section-title { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-light); }
-        .ed-line-stage { position: relative; border-top: 1px solid var(--border-color); padding-top: 22px; margin-bottom: 64px; }
-        .ed-line-track { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-behavior: smooth; }
-        .ed-line-track::-webkit-scrollbar { height: 5px; }
-        .ed-line-track::-webkit-scrollbar-thumb { background: rgba(92, 71, 56, 0.25); border-radius: 3px; }
-        .ed-hang-card { flex: 0 0 125px; width: 125px; max-width: 125px; background: #FFFDF9; border: 1px solid var(--border-color); padding: 6px 6px 22px 6px; border-radius: 6px; position: relative; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.08); }
-        .ed-pin { width: 10px; height: 10px; border-radius: 50%; background: var(--secondary-accent); margin: -11px auto 6px auto; box-shadow: 0 0 0 2px var(--bg-dark); }
-        .ed-hang-card img { width: 100%; height: 150px; max-height: 150px; object-fit: cover; border-radius: 4px; display: block; }
+                .ed-line-stage { position: relative; padding: 10px 0 24px 0; margin-bottom: 64px; }
+        .ed-wire-wrap { position: relative; width: 100%; padding: 0 34px; }
+        .ed-wire-svg {
+            position: absolute;
+            top: 4px;
+            left: -5%;
+            width: 110%;
+            height: 92px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .ed-line-track {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            gap: 28px;
+            align-items: flex-start;
+            overflow-x: auto;
+            padding: 36px 18px 26px 18px;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+        }
+        .ed-line-track::-webkit-scrollbar { display: none; }
+
+        .ed-hang-card {
+            flex: 0 0 156px;
+            width: 156px;
+            background: #FFFDF9;
+            border: 1px solid rgba(92, 71, 56, 0.14);
+            padding: 9px 9px 30px 9px;
+            border-radius: 2px;
+            position: relative;
+            box-shadow: 0 10px 22px rgba(43, 35, 29, 0.08);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .ed-hang-card:nth-child(4n+1) { transform: rotate(-4deg) translateY(0px); }
+        .ed-hang-card:nth-child(4n+2) { transform: rotate(2.2deg) translateY(14px); }
+        .ed-hang-card:nth-child(4n+3) { transform: rotate(-2.5deg) translateY(8px); }
+        .ed-hang-card:nth-child(4n+4) { transform: rotate(1.8deg) translateY(18px); }
+        .ed-hang-card:hover {
+            transform: rotate(0deg) translateY(-4px) scale(1.03);
+            box-shadow: 0 16px 28px rgba(43, 35, 29, 0.14);
+            z-index: 5;
+        }
+
+        /* Penjepit kertas (paperclip) di atas foto */
+        .ed-pin {
+            position: absolute;
+            top: -13px;
+            left: 50%;
+            transform: translateX(-50%) rotate(16deg);
+            width: 10px;
+            height: 24px;
+            border: 1.4px solid rgba(92, 71, 56, 0.55);
+            border-radius: 999px;
+            background: transparent;
+            box-shadow: none;
+            margin: 0;
+            z-index: 4;
+        }
+        .ed-pin::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 2px;
+            width: 4px;
+            height: 14px;
+            border: 1.2px solid rgba(92, 71, 56, 0.45);
+            border-radius: 999px;
+        }
+
+        .ed-hang-card img {
+            width: 100%;
+            height: 178px;
+            object-fit: cover;
+            border-radius: 1px;
+            display: block;
+            filter: grayscale(100%) contrast(1.04);
+        }
+        .ed-hang-card::after {
+            content: '♡  |  ⧉';
+            position: absolute;
+            bottom: 7px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            color: rgba(92, 71, 56, 0.45);
+            pointer-events: none;
+        }
         .ed-hang-label { display: none; }
+
+        .ed-side-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 6;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.8rem;
+            line-height: 1;
+            padding: 8px;
+            cursor: pointer;
+            transition: color 0.2s, transform 0.2s;
+        }
+        .ed-side-arrow:hover { color: var(--text-light); transform: translateY(-50%) scale(1.1); }
+        .ed-side-arrow.left { left: 0; }
+        .ed-side-arrow.right { right: 0; }
+
+        @media (max-width: 768px) {
+            .ed-wire-wrap { padding: 0 26px; }
+            .ed-hang-card { flex: 0 0 132px; width: 132px; }
+            .ed-hang-card img { height: 150px; }
+            .ed-line-track { gap: 18px; padding: 32px 10px 24px 10px; }
+        }
 
         .ed-statement-box { border: 1px solid var(--border-color); background: var(--card-bg); padding: 28px; border-radius: 10px; margin-bottom: 64px; text-align: center; box-shadow: 0 8px 20px rgba(43, 35, 29, 0.06); }
         .ed-statement-title { font-family: 'Playfair Display', serif; font-size: clamp(1.3rem, 2.5vw, 1.85rem); font-weight: 700; color: var(--text-light); margin-bottom: 12px; }
@@ -333,35 +442,43 @@
             </div>
         </div>
 
-        <div class="ed-line-stage">
-            <div class="ed-section-head">
-                <h2 class="ed-section-title">Galeri &amp; Filter</h2>
-                <div style="display: flex; gap: 6px;">
-                    <button type="button" class="btn-outline" style="padding: 6px 12px;" onclick="geserGaleriLanding(-220)" aria-label="Geser Kiri">&lsaquo;</button>
-                    <button type="button" class="btn-outline" style="padding: 6px 12px;" onclick="geserGaleriLanding(220)" aria-label="Geser Kanan">&rsaquo;</button>
-                </div>
+                <div class="ed-line-stage">
+            <div class="ed-section-head" style="margin-bottom: 6px;">
+                <h2 class="ed-section-title">Galeri</h2>
             </div>
-            <div class="ed-line-track" id="landingFilmTrack">
-                <div class="ed-hang-card">
-                    <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=400&q=80" class="filter-gold" alt="Galeri">
+
+            <div class="ed-wire-wrap">
+                <svg class="ed-wire-svg" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0,12 Q600,98 1200,12" fill="none" stroke="rgba(92,71,56,0.34)" stroke-width="1.2"/>
+                    <path d="M0,34 Q600,72 1200,20" fill="none" stroke="rgba(92,71,56,0.22)" stroke-width="1"/>
+                </svg>
+
+                <button type="button" class="ed-side-arrow left" onclick="geserGaleriLanding(-220)" aria-label="Geser Kiri">&lsaquo;</button>
+
+                <div class="ed-line-track" id="landingFilmTrack">
+                    <div class="ed-hang-card">
+                        <div class="ed-pin"></div>
+                        <img src="https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=400&q=80" alt="Galeri">
+                    </div>
+                    <div class="ed-hang-card">
+                        <div class="ed-pin"></div>
+                        <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80" alt="Galeri">
+                    </div>
+                    <div class="ed-hang-card">
+                        <div class="ed-pin"></div>
+                        <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400&q=80" alt="Galeri">
+                    </div>
+                    <div class="ed-hang-card">
+                        <div class="ed-pin"></div>
+                        <img src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80" alt="Galeri">
+                    </div>
+                    <div class="ed-hang-card">
+                        <div class="ed-pin"></div>
+                        <img src="https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=400&q=80" alt="Galeri">
+                    </div>
                 </div>
-                <div class="ed-hang-card">
-                    <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=400&q=80" class="filter-portra" alt="Galeri">
-                </div>
-                <div class="ed-hang-card">
-                    <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=400&q=80" class="filter-vintage90" alt="Galeri">
-                </div>
-                <div class="ed-hang-card">
-                    <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=400&q=80" class="filter-mono" alt="Galeri">
-                </div>
-                <div class="ed-hang-card">
-                    <div class="ed-pin"></div>
-                    <img src="https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=400&q=80" class="filter-ultramax" alt="Galeri">
-                </div>
+
+                <button type="button" class="ed-side-arrow right" onclick="geserGaleriLanding(220)" aria-label="Geser Kanan">&rsaquo;</button>
             </div>
         </div>
 
