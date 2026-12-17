@@ -261,11 +261,113 @@
         .ed-pill-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
         .ed-pill { border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 999px; font-size: 0.75rem; color: var(--text-light); background: var(--bg-dark); font-weight: 500; }
 
-        .ed-story-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 64px; }
-        .ed-story-card { border: 1px solid var(--border-color); background: var(--card-bg); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 16px rgba(43, 35, 29, 0.06); }
+                .ed-story-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0;
+            margin-bottom: 64px;
+            position: relative;
+        }
+        .ed-story-card {
+            background-color: #3E372D;
+            padding: 32px 16px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        /* Lubang roll film atas & bawah */
+        .ed-story-card::before,
+        .ed-story-card::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background-image: repeating-linear-gradient(
+                to right,
+                transparent 0px,
+                transparent 10px,
+                var(--bg-dark) 10px,
+                var(--bg-dark) 22px
+            );
+        }
+        .ed-story-card::before { top: 10px; }
+        .ed-story-card::after { bottom: 10px; }
+
+        /* Kotak kertas krem di dalam frame film */
+        .ed-story-frame {
+            background: #FFFDF9;
+            padding: 22px 24px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
         .ed-chapter-tag { font-size: 0.68rem; letter-spacing: 1.2px; text-transform: uppercase; color: var(--secondary-accent); font-weight: 700; }
         .ed-story-card h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--text-light); }
         .ed-story-card p { font-size: 0.84rem; color: var(--text-muted); line-height: 1.55; }
+
+        /* Desktop/iPad: Chapter 3 di tengah bawah tanpa pita film */
+        .ed-story-card:nth-child(3) {
+            grid-column: 1 / -1;
+            background: transparent;
+            padding: 40px 20px 10px 20px;
+            align-items: center;
+            text-align: center;
+        }
+        .ed-story-card:nth-child(3)::before,
+        .ed-story-card:nth-child(3)::after {
+            display: none;
+        }
+        .ed-story-card:nth-child(3) .ed-story-frame {
+            background: transparent;
+            max-width: 560px;
+            padding: 0;
+        }
+
+        /* Tampilan HP (Mobile): 3 potongan roll film vertikal, Chapter 2 sedikit miring */
+        @media (max-width: 820px) {
+            .ed-story-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+                margin-bottom: 44px;
+            }
+            .ed-story-card:nth-child(2) {
+                background: #FFFDF9;
+                padding: 18px 14px;
+                margin: -6px -4px;
+                transform: rotate(2.2deg);
+                z-index: 3;
+                box-shadow: 0 8px 20px rgba(43, 35, 29, 0.12);
+            }
+            .ed-story-card:nth-child(2)::before,
+            .ed-story-card:nth-child(2)::after {
+                display: none;
+            }
+            .ed-story-card:nth-child(2) .ed-story-frame {
+                background: var(--bg-dark);
+                border: 1px solid rgba(92, 71, 56, 0.12);
+            }
+            .ed-story-card:nth-child(3) {
+                grid-column: auto;
+                background-color: #3E372D;
+                padding: 32px 16px;
+                text-align: left;
+                align-items: stretch;
+            }
+            .ed-story-card:nth-child(3)::before,
+            .ed-story-card:nth-child(3)::after {
+                display: block;
+            }
+            .ed-story-card:nth-child(3) .ed-story-frame {
+                background: #FFFDF9;
+                max-width: none;
+                padding: 22px 24px;
+            }
+        }
 
         .ed-contact-box { border-top: 1px solid var(--border-color); padding-top: 36px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; align-items: start; }
         .ed-contact-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
