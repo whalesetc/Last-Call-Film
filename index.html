@@ -2237,7 +2237,13 @@
             perbaruiPresetOtomatis();
         }
 
-        function bukaAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+                function bukaAuthModal() {
+            if (currentUser) {
+                bukaDasbor();
+            } else {
+                document.getElementById('authModal').style.display = 'flex';
+            }
+        }
         function tutupAuthModal() { document.getElementById('authModal').style.display = 'none'; }
         function switchAuthTab(tab) {
             document.getElementById('formLogin').classList.remove('active'); document.getElementById('formRegister').classList.remove('active');
