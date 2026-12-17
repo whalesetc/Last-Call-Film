@@ -103,11 +103,11 @@
             display: none;
         }
         
-        .camera-header-row { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 2px; flex-shrink: 0; }
+                .camera-header-row { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 2px; margin-top: 12px; margin-bottom: 4px; flex-shrink: 0; }
         .camera-header-title { font-size: 1.1rem; font-weight: 700; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; letter-spacing: 0.5px; }
         
-        .btn-album-top { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-light); padding: 4px 10px; border-radius: 12px; font-size: 0.65rem; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 4px; transition: 0.2s; }
-        .btn-album-top:hover { background: var(--accent); color: #FAF6EE; }
+        .btn-album-top { background: var(--accent); border: 1px solid var(--accent); color: #FAF6EE; padding: 5px 13px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.3px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .btn-album-top:hover { background: #463529; }
 
         .camera-viewfinder {
             width: 100%;
@@ -220,7 +220,7 @@
         <div class="active-camera-container" id="activeCameraContainer" style="display: none;">
             <div class="camera-header-row">
                 <div class="camera-header-title font-serif" id="activeEventTitle">Acara</div>
-                <a href="#" id="btnInCameraAlbum" class="btn-album-top" style="display: none;" data-i18n="albumBtn">🖼️ Album</a>
+                                <a href="#" id="btnInCameraAlbum" class="btn-album-top" style="display: none;" data-i18n="albumBtn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Album</a>
             </div>
 
             <div class="camera-viewfinder" id="cameraViewfinder">
@@ -415,7 +415,7 @@
                 secsLbl: "Detik",
                 viewAlbumBtn: "Lihat Album Foto &darr;",
                 flipBtn: "🔄 Putar",
-                albumBtn: "🖼️ Album",
+                                albumBtn: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Album`,
                 welcomeGuestTitle: "Selamat Datang!",
                 welcomeGuestDesc: "Masukkan nama panggilan Anda agar pengantin tahu siapa yang mengambil foto:",
                 startCameraBtn: "Mulai Memotret &rarr;",
@@ -431,7 +431,7 @@
                 secsLbl: "Secs",
                 viewAlbumBtn: "View Photo Album &darr;",
                 flipBtn: "🔄 Flip",
-                albumBtn: "🖼️ Album",
+                                albumBtn: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Album`,
                 welcomeGuestTitle: "Welcome!",
                 welcomeGuestDesc: "Enter your name so the couple knows who took the photos:",
                 startCameraBtn: "Start Shooting &rarr;",
