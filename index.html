@@ -816,7 +816,7 @@
                     <button class="btn-outline" onclick="bukaKamera()" style="width: 100%; margin-bottom: 8px; padding: 10px;" data-i18n="openCameraTab">Buka Kamera di Tab Baru &rarr;</button>
                     <button onclick="bukaAlbum()" style="width: 100%; margin-bottom: 8px; padding: 12px; background-color: var(--accent); color: #FAF6EE; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;" data-i18n="openAlbumZip">Buka Album & Unduh ZIP &darr;</button>
                     
-                    <button onclick="bukaAlbumOwner()" style="width: 100%; padding: 12px; background-color: var(--secondary-accent); color: #FAF6EE; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;">🖼️ Buka Album Full (Mode Pemilik)</button>
+                                        <button onclick="bukaAlbumOwner()" style="width: 100%; padding: 12px; background-color: var(--secondary-accent); color: #FAF6EE; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;" data-i18n="openAlbumOwner">🖼️ Buka Album Full (Mode Pemilik)</button>
                 </div>
 
                 <div class="dash-card">
@@ -1031,16 +1031,16 @@
             <div class="auth-form active" id="formLogin">
                 <button class="auth-btn btn-google" onclick="loginDenganGoogle()"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google"> <span data-i18n="googleLogin">Masuk dengan Google</span></button>
                 <div class="auth-divider" data-i18n="orEmail">ATAU EMAIL</div>
-                <input type="email" id="loginEmail" class="auth-input" placeholder="Email">
-                <input type="password" id="loginPass" class="auth-input" placeholder="Kata Sandi">
+                                <input type="email" id="loginEmail" class="auth-input" placeholder="Email" data-i18n-placeholder="emailPh">
+                <input type="password" id="loginPass" class="auth-input" placeholder="Kata Sandi" data-i18n-placeholder="passPh">
                 <button class="auth-btn btn-primary" onclick="loginDenganEmail()" style="width:100%;" data-i18n="tabLogin">Masuk</button>
             </div>
             <div class="auth-form" id="formRegister">
                 <button class="auth-btn btn-google" onclick="loginDenganGoogle()"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google"> <span data-i18n="googleRegister">Daftar dengan Google</span></button>
                 <div class="auth-divider" data-i18n="orEmail">ATAU EMAIL</div>
-                <input type="text" id="regNama" class="auth-input" placeholder="Nama Lengkap">
-                <input type="email" id="regEmail" class="auth-input" placeholder="Email">
-                <input type="password" id="regPass" class="auth-input" placeholder="Kata Sandi (Min 6 Karakter)">
+                                <input type="text" id="regNama" class="auth-input" placeholder="Nama Lengkap" data-i18n-placeholder="fullNamePh">
+                <input type="email" id="regEmail" class="auth-input" placeholder="Email" data-i18n-placeholder="emailPh">
+                <input type="password" id="regPass" class="auth-input" placeholder="Kata Sandi (Min 6 Karakter)" data-i18n-placeholder="passMinPh">
                 <button class="auth-btn btn-primary" onclick="daftarDenganEmail()" style="width:100%;" data-i18n="tabRegister">Daftar</button>
             </div>
         </div>
