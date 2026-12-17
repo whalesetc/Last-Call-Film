@@ -2284,16 +2284,16 @@
                     lastOnline: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
 
-                const initial = (user.displayName || user.email || 'U').charAt(0);
-                const displayName = user.displayName || user.email.split('@')[0];
+                                const rawName = (user.displayName || user.email.split('@')[0] || 'User').trim();
+                const nickname = rawName.split(/\s+/)[0];
+                const initial = nickname.charAt(0);
                 
                 navMenu.innerHTML = `
                     <div class="profile-container">
                         <div class="profile-btn" onclick="toggleProfileDropdown()">
                             <div class="profile-icon">${initial}</div>
-                            <span>${displayName}</span>
-                        </div>
-                        <div class="profile-dropdown" id="profileDropdown">
+                            <span>${nickname}</span>
+                        </div>                        <div class="profile-dropdown" id="profileDropdown">
                             <button class="dropdown-item" onclick="bukaProfileModal()">${currentLang === 'en' ? 'Edit Profile' : 'Edit Profil'}</button>
                             <button class="dropdown-item text-danger" onclick="logoutAkun()">${currentLang === 'en' ? 'Sign Out' : 'Keluar Akun'}</button>
                         </div>
