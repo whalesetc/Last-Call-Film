@@ -1312,7 +1312,38 @@
                 tabRegister: "Register",
                 googleLogin: "Sign In with Google",
                 googleRegister: "Register with Google",
-                orEmail: "OR EMAIL"
+                                orEmail: "OR EMAIL",
+                polCap1: "Easy to use",
+                polCap2: "Authentic Vibes",
+                polCap3: "No App Needed",
+                galleryTitle: "Gallery",
+                statementCopy: "Designed for weddings, birthdays, and celebrations so every moment from your guests' perspective is captured spontaneously—just scan the QR, set the shot limit, and download the entire album in one ZIP package.",
+                pillQr: "Instant QR Access",
+                pillSlot: "1 Device = 1 Slot",
+                pillZip: "Album &amp; ZIP Download",
+                storyTitle: "The Story",
+                ch1Tag: "Chapter 1 • Organizer",
+                ch1Title: "Set Event &amp; Quota",
+                ch1Desc: "Choose your event type, customize the greeting text and wallpaper, set start and end times, and define guest quota and photo limits.",
+                ch2Tag: "Chapter 2 • Guests",
+                ch2Title: "Scan QR &amp; Snap",
+                ch2Desc: "Guests open the camera directly from their phone browser without installing any app, pick a classic filter, and capture the best moments.",
+                ch3Tag: "Chapter 3 • Memories",
+                ch3Title: "Gallery &amp; ZIP Archive",
+                ch3Desc: "All shots are gathered in the event album to review, select, delete if needed, and download all at once in ZIP format.",
+                contactTag: "Contacts",
+                contactTitle: "Have Questions?",
+                contactDesc: "Send a quick message for event package inquiries or memoircam technical support.",
+                contactNamePh: "Name",
+                contactEmailPh: "E-mail",
+                contactSubmit: "Submit",
+                openAlbumOwner: "🖼️ Open Full Album (Owner Mode)",
+                emailPh: "Email",
+                passPh: "Password",
+                fullNamePh: "Full Name",
+                passMinPh: "Password (Min 6 Characters)",
+                editProfileBtn: "Edit Profile",
+                signOutBtn: "Sign Out"
             }
         };
 
@@ -1536,7 +1567,9 @@
             document.getElementById('priceTagUnlimited').innerText = 'Rp 800.000';
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+                document.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('memoircam_lang');
+            if (savedLang && savedLang !== currentLang) changeLanguage(savedLang);
             muatFotoLandingDariFirestore();
             setMinEventDate();
             initEditPhotoLimitPaymentTrigger();
@@ -1778,20 +1811,37 @@
             element.classList.add('selected');
         }
 
-        function changeLanguage(lang) {
+                function changeLanguage(lang) {
             currentLang = lang;
+            localStorage.setItem('memoircam_lang', lang);
+            document.documentElement.lang = lang;
+            document.title = lang === 'en' ? 'memoircam • Create Event' : 'memoircam • Buat Acara';
+
             document.getElementById('langIdBtn').classList.toggle('active', lang === 'id');
             document.getElementById('langEnBtn').classList.toggle('active', lang === 'en');
             
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
-                if (translations[lang][key]) {
+                if (translations[lang] && translations[lang][key]) {
                     el.innerHTML = translations[lang][key];
                 }
             });
 
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (translations[lang] && translations[lang][key]) {
+                    el.setAttribute('placeholder', translations[lang][key]);
+                }
+            });
+
+            const dropdownItems = document.querySelectorAll('#profileDropdown .dropdown-item');
+            if (dropdownItems.length >= 2) {
+                dropdownItems[0].innerText = translations[lang].editProfileBtn;
+                dropdownItems[1].innerText = translations[lang].signOutBtn;
+            }
+
             gantiJenisAcaraForm();
-            if(document.getElementById('customerDashboard').classList.contains('active-section')) {
+            if (document.getElementById('customerDashboard').classList.contains('active-section')) {
                 muatAcaraSaya();
             }
         }
