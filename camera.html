@@ -402,8 +402,9 @@
         let deviceRemainingQuota = 36;
         let isDeviceQuotaFull = false;
 
-        let pendingRetryQueue = [];
+                let pendingRetryQueue = [];
         let isFlushingQueue = false;
+        let inFlightUploads = 0;
         let retryTimer = null;
 
         let currentLang = 'id';
@@ -708,7 +709,7 @@
                 return;
             }
 
-            const effectiveRemaining = Math.max(0, deviceRemainingQuota - pendingRetryQueue.length);
+                        const effectiveRemaining = Math.max(0, deviceRemainingQuota - pendingRetryQueue.length - inFlightUploads);
             badge.innerText = effectiveRemaining;
             if (effectiveRemaining <= 0) {
                 shutterBtn.disabled = true;
@@ -1180,49 +1181,60 @@
             return dataUrl;
         }
 
-        async function simpanFotoKeAlbumLangsung(dataUrl, consumesQuota) {
-            if (!eventId || !dataUrl || isDeviceQuotaFull) return;
-
-            const quotaCheck = await cekKuotaAcaraUntukPerangkatBaru();
-            if (!quotaCheck.alreadyRegistered && quotaCheck.isFull) {
-                setQuotaFullState(true);
-                alert(translations[currentLang].quotaFullMsg);
+                async function simpanFotoKeAlbumLangsung(dataUrl, consumesQuota) {
+            if (!eventId || !dataUrl || isDeviceQuotaFull) {
+                if (consumesQuota) {
+                    inFlightUploads = Math.max(0, inFlightUploads - 1);
+                    perbaruiTampilanKuota();
+                }
                 return;
             }
 
-            const photoId = `p_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-            const payloadItem = {
-                photoId,
-                guestName: guestName || "Tamu",
-                deviceId: deviceId,
-                dataUrl: dataUrl,
-                consumesQuota: consumesQuota
-            };
-
             try {
-                updateSyncStatus(currentLang === 'en' ? "Saving photo..." : "Menyimpan foto...");
-                await writePhotoDocToFirestore(payloadItem);
-
-                if (!isUnlimitedPhotoLimit && consumesQuota) {
-                    deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
-                    simpanKuotaLokal();
+                const quotaCheck = await cekKuotaAcaraUntukPerangkatBaru();
+                if (!quotaCheck.alreadyRegistered && quotaCheck.isFull) {
+                    setQuotaFullState(true);
+                    alert(translations[currentLang].quotaFullMsg);
+                    return;
                 }
 
-                updateSyncStatus('');
-                perbaruiTampilanKuota();
+                const photoId = `p_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+                const payloadItem = {
+                    photoId,
+                    guestName: guestName || "Tamu",
+                    deviceId: deviceId,
+                    dataUrl: dataUrl,
+                    consumesQuota: consumesQuota
+                };
 
-                if (pendingRetryQueue.length > 0) {
-                    flushRetryQueue();
+                try {
+                    updateSyncStatus(currentLang === 'en' ? "Saving photo..." : "Menyimpan foto...");
+                    await writePhotoDocToFirestore(payloadItem);
+
+                    if (!isUnlimitedPhotoLimit && consumesQuota) {
+                        deviceRemainingQuota = Math.max(0, deviceRemainingQuota - 1);
+                        simpanKuotaLokal();
+                    }
+
+                    updateSyncStatus('');
+
+                    if (pendingRetryQueue.length > 0) {
+                        flushRetryQueue();
+                    }
+                } catch (err) {
+                    console.error("Gagal menyimpan foto ke album, masuk antrean retry:", err);
+                    pendingRetryQueue.push(payloadItem);
+                    saveRetryQueueToStorage();
+                    updateSyncStatus(currentLang === 'en'
+                        ? `Retrying upload (${pendingRetryQueue.length} queued)...`
+                        : `Mengulang pengiriman (${pendingRetryQueue.length} tertunda)...`);
+                    scheduleRetryQueue();
                 }
-            } catch (err) {
-                console.error("Gagal menyimpan foto ke album, masuk antrean retry:", err);
-                pendingRetryQueue.push(payloadItem);
-                saveRetryQueueToStorage();
+            } finally {
+                if (consumesQuota) {
+                    inFlightUploads = Math.max(0, inFlightUploads - 1);
+                }
                 perbaruiTampilanKuota();
-                updateSyncStatus(currentLang === 'en'
-                    ? `Retrying upload (${pendingRetryQueue.length} queued)...`
-                    : `Mengulang pengiriman (${pendingRetryQueue.length} tertunda)...`);
-                scheduleRetryQueue();
             }
         }
 
@@ -1237,7 +1249,7 @@
                 return;
             }
 
-            const effectiveRemaining = isUnlimitedPhotoLimit ? 9999 : Math.max(0, deviceRemainingQuota - pendingRetryQueue.length);
+                        const effectiveRemaining = isUnlimitedPhotoLimit ? 9999 : Math.max(0, deviceRemainingQuota - pendingRetryQueue.length - inFlightUploads);
             if (!isUnlimitedPhotoLimit && effectiveRemaining <= 0) return;
 
             const video = document.getElementById('cameraVideo');
@@ -1290,7 +1302,11 @@
             const dataUrl = encodeCanvasSafe(canvas);
             tambahThumbnailKeLayar(dataUrl);
 
-            const consumesQuota = !isUnlimitedPhotoLimit;
+                        const consumesQuota = !isUnlimitedPhotoLimit;
+            if (consumesQuota) {
+                inFlightUploads += 1;
+                perbaruiTampilanKuota();
+            }
             simpanFotoKeAlbumLangsung(dataUrl, consumesQuota);
             lockViewportPosition();
         }
