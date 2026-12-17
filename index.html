@@ -580,24 +580,24 @@
             </div>
         </div>
 
-        <div class="ed-contact-box">
+                <div class="ed-contact-box">
             <div>
-                <div class="ed-chapter-tag">Contacts</div>
-                <h2 class="ed-section-title" style="font-size: 1.5rem; margin: 6px 0 8px 0;">Punya Pertanyaan?</h2>
-                <p style="font-size: 0.85rem; color: var(--text-muted);">Kirim pesan singkat untuk kebutuhan paket acara atau bantuan teknis memoircam.</p>
+                <div class="ed-chapter-tag" data-i18n="contactTag">Contacts</div>
+                <h2 class="ed-section-title" style="font-size: 1.5rem; margin: 6px 0 8px 0;" data-i18n="contactTitle">Punya Pertanyaan?</h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted);" data-i18n="contactDesc">Kirim pesan singkat untuk kebutuhan paket acara atau bantuan teknis memoircam.</p>
             </div>
             <form class="ed-contact-form" onsubmit="kirimKontakLanding(event)">
-                <input type="text" id="contactName" class="form-control" placeholder="Nama" required>
-                <input type="email" id="contactEmail" class="form-control" placeholder="E-mail" required>
-                <button type="submit" class="btn-primary full-span" style="width: fit-content; padding: 10px 24px;">Submit</button>
+                <input type="text" id="contactName" class="form-control" placeholder="Nama" data-i18n-placeholder="contactNamePh" required>
+                <input type="email" id="contactEmail" class="form-control" placeholder="E-mail" data-i18n-placeholder="contactEmailPh" required>
+                <button type="submit" class="btn-primary full-span" style="width: fit-content; padding: 10px 24px;" data-i18n="contactSubmit">Kirim</button>
             </form>
         </div>
 
         <div class="ed-footer-bar">
             <span>memoircam</span>
             <div style="display: flex; gap: 16px;">
-                <a href="#" onclick="bukaCaraKerjaModal(); return false;" style="color: var(--text-muted); text-decoration: none;">Cara Kerja</a>
-                <a href="#" onclick="bukaAuthModal(); return false;" style="color: var(--text-muted); text-decoration: none;">Masuk</a>
+                <a href="#" onclick="bukaCaraKerjaModal(); return false;" style="color: var(--text-muted); text-decoration: none;" data-i18n="howItWorksBtn">Cara Kerja</a>
+                <a href="#" onclick="bukaAuthModal(); return false;" style="color: var(--text-muted); text-decoration: none;" data-i18n="tabLogin">Masuk</a>
             </div>
         </div>
     </div>
