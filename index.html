@@ -1764,11 +1764,18 @@
             if (dashboardCountdownInterval && sectionId !== 'manageEventSection') clearInterval(dashboardCountdownInterval);
         }
 
-                function klikLogo() {
+                        function klikLogo() {
             if (currentUser) {
-                bukaDasbor();
+                const sedangDiDasbor = document.getElementById('customerDashboard').classList.contains('active-section');
+                if (sedangDiDasbor) {
+                    showSection('landingPage');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    bukaDasbor();
+                }
             } else {
                 showSection('landingPage');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             }
         }
 
