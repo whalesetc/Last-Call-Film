@@ -136,7 +136,7 @@
         .camera-header-row { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 2px; margin-top: 12px; margin-bottom: 4px; flex-shrink: 0; }
         .camera-header-title { font-size: 1.1rem; font-weight: 700; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; letter-spacing: 0.5px; }
         
-        .btn-album-top { background: var(--accent); border: 1px solid var(--accent); color: #FAF6EE; padding: 5px 13px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.3px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .btn-album-top { background: var(--accent); border: 1px solid var(--accent); color: #FAF6EE; padding: 5px 13px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.3px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; cursor: pointer; }
         .btn-album-top:hover { background: #463529; }
 
         .camera-viewfinder {
@@ -207,6 +207,117 @@
         .guest-box { background: var(--card-bg); border: 1.5px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 350px; padding: 20px; text-align: center; box-shadow: 0 14px 32px rgba(43, 35, 29, 0.25); color: var(--text-light); }
         .guest-input { width: 100%; padding: 10px 12px; margin: 12px 0; border-radius: 8px; border: 1px solid var(--border-color); background: #FFFDF9; color: var(--text-light); outline: none; font-size: 0.9rem; touch-action: auto; user-select: text; -webkit-user-select: text; }
         .guest-input:focus { border-color: var(--accent); }
+
+        /* === Album Overlay Modal === */
+        .album-overlay-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-dark);
+            z-index: 950;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .album-overlay-modal.show { display: flex; }
+
+        .album-overlay-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: calc(env(safe-area-inset-top, 10px) + 10px) 16px 12px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--card-bg);
+            flex-shrink: 0;
+        }
+        .album-overlay-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .album-overlay-close {
+            background: var(--accent);
+            color: #FAF6EE;
+            border: none;
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: 0.2s;
+        }
+        .album-overlay-close:hover { background: #463529; }
+
+        .album-overlay-body {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding: 14px 14px calc(env(safe-area-inset-bottom, 12px) + 24px);
+        }
+        .album-overlay-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            max-width: 960px;
+            margin: 0 auto;
+        }
+        @media (min-width: 680px) {
+            .album-overlay-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 14px;
+            }
+        }
+        .ov-photo-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 14px rgba(43, 35, 29, 0.08);
+        }
+        .ov-photo-wrap {
+            width: 100%;
+            aspect-ratio: 3 / 4;
+            background: #EAE1D2;
+            position: relative;
+            overflow: hidden;
+        }
+        .ov-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .ov-badge {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(43, 35, 29, 0.8);
+            color: #FAF6EE;
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+        .ov-photo-foot {
+            padding: 7px 10px;
+            font-size: 0.72rem;
+            color: var(--text-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .ov-guest-name {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ov-time {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
     </style>
 </head>
 <body>
@@ -295,6 +406,17 @@
         </div>
     </div>
 
+    <!-- Album Overlay Modal (tanpa pindah halaman, upload di latar belakang tetap jalan) -->
+    <div class="album-overlay-modal" id="albumOverlayModal">
+        <div class="album-overlay-header">
+            <div class="album-overlay-title font-serif" id="overlayEventTitle">Album Foto</div>
+            <button type="button" class="album-overlay-close" onclick="tutupAlbumOverlay()" id="btnCloseOverlay">← Kamera</button>
+        </div>
+        <div class="album-overlay-body" id="albumOverlayBody">
+            <div class="album-overlay-grid" id="albumOverlayGrid"></div>
+        </div>
+    </div>
+
     <script src="upload-queue.js"></script>
     <script>
         const firebaseConfig = {
@@ -337,7 +459,7 @@
                 e.preventDefault();
                 return;
             }
-            const inHorizontalStrip = e.target && e.target.closest && e.target.closest('.filter-scroll, .recent-photos-scroll, .guest-input');
+            const inHorizontalStrip = e.target && e.target.closest && e.target.closest('.filter-scroll, .recent-photos-scroll, .guest-input, .album-overlay-body');
             if (!inHorizontalStrip) {
                 e.preventDefault();
             }
@@ -434,6 +556,7 @@
         let isFlushingQueue = false;
         let inFlightUploads = 0;
         let retryTimer = null;
+        let overlayUnsubscribe = null;
 
         let currentLang = 'id';
         const translations = {
@@ -451,7 +574,11 @@
                 statusEnded: "✨ ACARA TELAH BERAKHIR",
                 statusStarting: "KAMERA AKAN TERBUKA DALAM:",
                 readyShoot: "Nama Anda sudah tersimpan. Anda bisa langsung menjepret saat acara mulai!",
-                quotaFullMsg: "Mohon maaf, kuota foto sudah penuh."
+                quotaFullMsg: "Mohon maaf, kuota foto sudah penuh.",
+                backToCamera: "← Kamera",
+                uploadingBadge: "Mengupload...",
+                savingLabel: "Menyimpan",
+                emptyAlbum: "Belum ada foto di album ini."
             },
             en: {
                 hoursLbl: "Hours",
@@ -467,7 +594,11 @@
                 statusEnded: "✨ EVENT HAS ENDED",
                 statusStarting: "CAMERA OPENS IN:",
                 readyShoot: "Your name is saved. You can shoot when the event starts!",
-                quotaFullMsg: "Sorry, the photo quota is full."
+                quotaFullMsg: "Sorry, the photo quota is full.",
+                backToCamera: "← Camera",
+                uploadingBadge: "Uploading...",
+                savingLabel: "Saving",
+                emptyAlbum: "No photos in this album yet."
             }
         };
 
@@ -685,6 +816,9 @@
                 const key = el.getAttribute('data-i18n');
                 if (translations[lang][key]) el.innerHTML = translations[lang][key];
             });
+            const closeBtn = document.getElementById('btnCloseOverlay');
+            if (closeBtn) closeBtn.innerText = translations[lang].backToCamera;
+
             if (isDeviceQuotaFull) {
                 setQuotaFullState(true);
             } else if (currentEventData) {
@@ -828,6 +962,24 @@
             }, 3500);
         }
 
+        async function sinkronkanAntreanLokalKamera() {
+            if (!eventId || typeof MCQueue === 'undefined') return;
+            try {
+                await MCQueue.processQueue(async (item) => {
+                    const meta = item.meta || {};
+                    if (!meta.photoId || !meta.dataUrl) return;
+                    await writePhotoDocToFirestore({
+                        photoId: meta.photoId,
+                        guestName: meta.guestName || "Tamu",
+                        deviceId: meta.deviceId || deviceId,
+                        dataUrl: meta.dataUrl
+                    });
+                }, { eventId });
+            } catch (e) {
+                console.warn("Sinkronisasi MCQueue tertunda:", e);
+            }
+        }
+
         async function daftarkanAtauLanjutkanPerangkat(namaTamu) {
             if (!eventId || !deviceId) return { allowed: false, reason: 'missing_id' };
 
@@ -926,6 +1078,7 @@
 
             window.addEventListener('online', () => {
                 flushRetryQueue();
+                sinkronkanAntreanLokalKamera();
             });
 
             try {
@@ -954,7 +1107,12 @@
                 albumBtn.style.display = 'block';
 
                 const inCameraAlbumBtn = document.getElementById('btnInCameraAlbum');
-                inCameraAlbumBtn.href = `${domainClean}album.html?event=${encodeURIComponent(eventId)}`;
+                inCameraAlbumBtn.href = '#';
+                inCameraAlbumBtn.onclick = (e) => {
+                    e.preventDefault();
+                    bukaAlbumOverlay();
+                    return false;
+                };
                 inCameraAlbumBtn.style.display = 'flex';
 
                 renderFilterPills(currentEventData.defaultFilter || 'original');
@@ -971,6 +1129,7 @@
                 if (pendingRetryQueue.length > 0) {
                     flushRetryQueue();
                 }
+                sinkronkanAntreanLokalKamera();
 
                 if (!guestName) {
                     document.getElementById('guestNameModal').style.display = 'flex';
@@ -1163,6 +1322,7 @@
                 
                 statusCard.style.display = 'block';
                 cameraContainer.style.display = 'none';
+                tutupAlbumOverlay();
                 if (activeStream) {
                     activeStream.getTracks().forEach(t => t.stop());
                     activeStream = null;
@@ -1253,7 +1413,7 @@
                 consumesQuota: consumesQuota
             };
 
-            // 1. Simpan dulu ke IndexedDB lokal (sangat cepat, aman meski user langsung klik Album)
+            // 1. Simpan dulu ke IndexedDB lokal (MCQueue) sebagai jaring pengaman
             let queuedItem = null;
             try {
                 const blob = await dataUrlKeBlob(dataUrl);
@@ -1386,6 +1546,105 @@
             img.src = url;
             img.className = 'thumbnail-item';
             container.prepend(img);
+        }
+
+        function bukaAlbumOverlay() {
+            const modal = document.getElementById('albumOverlayModal');
+            const title = document.getElementById('overlayEventTitle');
+            const grid = document.getElementById('albumOverlayGrid');
+            const closeBtn = document.getElementById('btnCloseOverlay');
+            if (!modal || !grid || !eventId) return;
+
+            title.innerText = currentEventData ? `Album • ${currentEventData.eventName}` : 'Album Foto';
+            if (closeBtn) closeBtn.innerText = translations[currentLang].backToCamera;
+            modal.classList.add('show');
+            grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:36px 0;font-size:0.82rem;">${currentLang === 'en' ? 'Loading photos...' : 'Memuat foto...'}</div>`;
+
+            const privacySetting = (currentEventData && currentEventData.privacy) || 'visible';
+            const myName = (guestName || '').trim().toLowerCase();
+
+            if (overlayUnsubscribe) overlayUnsubscribe();
+            overlayUnsubscribe = db.collection('events').doc(eventId).collection('photos')
+                .orderBy('uploadedAt', 'desc')
+                .onSnapshot(async (snapshot) => {
+                    const serverPhotos = [];
+                    const serverIds = new Set();
+
+                    snapshot.forEach(doc => {
+                        const p = { id: doc.id, ...doc.data() };
+                        if (privacySetting !== 'visible') {
+                            const pDev = (p.deviceId || '').trim();
+                            const pName = (p.guestName || '').trim().toLowerCase();
+                            if (pDev ? pDev !== deviceId : (!myName || pName !== myName)) return;
+                        }
+                        serverIds.add(p.id);
+                        serverPhotos.push(p);
+                    });
+
+                    // Ambil juga foto yang masih dalam antrean upload lokal (MCQueue)
+                    let pending = [];
+                    if (typeof MCQueue !== 'undefined') {
+                        try {
+                            const allPending = await MCQueue.getAll(eventId);
+                            pending = allPending.filter(item => {
+                                const pid = item.meta && item.meta.photoId;
+                                return !pid || !serverIds.has(pid);
+                            });
+                        } catch (e) {}
+                    }
+
+                    grid.innerHTML = '';
+
+                    pending.forEach(item => {
+                        const src = (item.meta && item.meta.dataUrl) || URL.createObjectURL(item.blob);
+                        const name = (item.meta && item.meta.guestName) || guestName || 'Tamu';
+                        grid.innerHTML += `
+                            <div class="ov-photo-card">
+                                <div class="ov-photo-wrap">
+                                    <img src="${src}" alt="Mengupload">
+                                    <span class="ov-badge">${translations[currentLang].uploadingBadge}</span>
+                                </div>
+                                <div class="ov-photo-foot">
+                                    <span class="ov-guest-name">👤 ${name}</span>
+                                    <span class="ov-time">${translations[currentLang].savingLabel}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    serverPhotos.forEach(p => {
+                        const src = p.imageUrl || p.url || '';
+                        if (!src) return;
+                        const waktu = p.uploadedAt
+                            ? new Date(p.uploadedAt.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                            : 'Baru saja';
+                        grid.innerHTML += `
+                            <div class="ov-photo-card">
+                                <div class="ov-photo-wrap">
+                                    <img src="${src}" alt="Foto Tamu" loading="lazy">
+                                </div>
+                                <div class="ov-photo-foot">
+                                    <span class="ov-guest-name">👤 ${p.guestName || 'Tamu'}</span>
+                                    <span class="ov-time">${waktu}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    if (pending.length === 0 && serverPhotos.length === 0) {
+                        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:36px 0;font-size:0.82rem;">${translations[currentLang].emptyAlbum}</div>`;
+                    }
+                });
+        }
+
+        function tutupAlbumOverlay() {
+            const modal = document.getElementById('albumOverlayModal');
+            if (modal) modal.classList.remove('show');
+            if (overlayUnsubscribe) {
+                overlayUnsubscribe();
+                overlayUnsubscribe = null;
+            }
+            lockViewportPosition();
         }
     </script>
 </body>
