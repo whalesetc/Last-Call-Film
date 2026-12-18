@@ -2843,17 +2843,13 @@
                 btn.disabled = false;
             }
         });
-        async function downloadQrCard() {
-        const qrImg = document.querySelector('#qrCodeImageManage img');
+        function downloadQrCard() {
+    const qrImg = document.querySelector('#qrCodeImageManage img');
     const qrCanvas = document.querySelector('#qrCodeImageManage canvas');
 
     if (!qrImg && !qrCanvas) {
         alert('QR code belum siap, silakan coba beberapa detik lagi.');
         return;
-    }
-
-    if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
     }
 
     const width = 600;
@@ -2879,7 +2875,7 @@
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
 
-    const drawQr = (source) => {
+    const drawAndDownload = (source) => {
         ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
 
         // Tulisan di bawah QR code
@@ -2893,22 +2889,30 @@
         ctx.font = '700 24px "Playfair Display", serif';
         ctx.fillText('memoircam', width / 2, height - 56);
 
-        const link = document.createElement('a');
-        link.download = 'memoircam-qrcode.png';
-        link.href = canvas.toDataURL('image/png');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        canvas.toBlob((blob) => {
+            if (!blob) {
+                alert('Gagal membuat gambar QR code.');
+                return;
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = 'memoircam-qrcode.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        }, 'image/png');
     };
 
     if (qrCanvas) {
-        drawQr(qrCanvas);
+        drawAndDownload(qrCanvas);
     } else if (qrImg.complete && qrImg.naturalWidth > 0) {
-        drawQr(qrImg);
+        drawAndDownload(qrImg);
     } else {
         const tempImg = new Image();
         tempImg.crossOrigin = 'anonymous';
-        tempImg.onload = () => drawQr(tempImg);
+        tempImg.onload = () => drawAndDownload(tempImg);
         tempImg.onerror = () => alert('Gagal memuat gambar QR code.');
         tempImg.src = qrImg.src;
     }
