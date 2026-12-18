@@ -911,9 +911,10 @@
                     <form id="editEventForm">
                         <input type="hidden" id="editEventId">
                         
-                        <div class="form-group" style="margin-bottom: 15px;">
+                                                <div class="form-group" style="margin-bottom: 15px;">
                             <label style="font-size: 0.85rem;" data-i18n="eventDateLabel">Tanggal Acara</label>
-                            <input type="date" id="editEventDate" class="form-control" style="padding: 10px;" required>
+                            <input type="date" id="editEventDate" class="form-control" style="padding: 10px; opacity: 0.65; cursor: not-allowed; background: #EFE7D8;" disabled readonly>
+                            <small style="display: block; margin-top: 5px; font-size: 0.75rem; color: var(--text-muted);">Tanggal tidak dapat diubah. Hapus acara jika ingin mengganti tanggal.</small>
                         </div>
 
                         <div class="form-group" style="margin-bottom: 15px;">
@@ -2164,7 +2165,8 @@
             document.getElementById('manageEventTitle').innerText = event.eventName;
             document.getElementById('editEventId').value = eventId;
             setMinEventDate();
-            document.getElementById('editEventDate').value = event.date || getTodayDateString();
+                        document.getElementById('editEventDate').value = event.date || getTodayDateString();
+            document.getElementById('editEventDate').disabled = true;
             setSelectedPhotoLimitValue('editGuestPhotoLimitOption', event.guestPhotoLimit || 5);
             initEditPhotoLimitPaymentTrigger();
             document.getElementById('editStartTime').value = event.startTime || "00:00";
@@ -2832,15 +2834,6 @@
             const btn = document.getElementById('btnUpdateEvent');
             btn.innerText = currentLang === 'en' ? "Saving..." : "Menyimpan..."; btn.disabled = true;
 
-                        const chosenEditDate = document.getElementById('editEventDate').value;
-            const todayStr = getTodayDateString();
-            if (!chosenEditDate || chosenEditDate < todayStr) {
-                showToast(currentLang === 'en' ? "Event date cannot be in the past." : "Tanggal acara tidak boleh di masa lalu.");
-                btn.innerText = currentLang === 'en' ? "Save Settings" : "Simpan Pengaturan";
-                btn.disabled = false;
-                return;
-            }
-
             const eventId = document.getElementById('editEventId').value;
             const currentEventObj = daftarAcaraGlobal.find(ev => ev.id === eventId);
             const selectedEditLimit = getSelectedPhotoLimitValue('editGuestPhotoLimitOption');
@@ -2854,8 +2847,7 @@
             const limitUpgradePrice = getPhotoLimitPrice(selectedEditLimit);
             const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > currentStoredLimit;
 
-            let updateData = {
-                date: chosenEditDate,
+                        let updateData = {
                 ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                 startTime: document.getElementById('editStartTime').value,
                 endTime: document.getElementById('editEndTime').value,
