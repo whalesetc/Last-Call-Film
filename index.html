@@ -1550,19 +1550,19 @@
             return new Date().getTimezoneOffset();
         }
 
-        function setMinEventDate() {
+                function setMinEventDate() {
             const todayStr = getTodayDateString();
             const createDateInput = document.getElementById('eventDate');
             const editDateInput = document.getElementById('editEventDate');
 
             if (createDateInput) {
                 createDateInput.min = todayStr;
-                createDateInput.max = todayStr;
+                createDateInput.removeAttribute('max');
                 if (!createDateInput.value) createDateInput.value = todayStr;
             }
             if (editDateInput) {
                 editDateInput.min = todayStr;
-                editDateInput.max = todayStr;
+                editDateInput.removeAttribute('max');
             }
         }
 
@@ -2306,7 +2306,7 @@
                     statusText.innerText = currentLang === 'en' ? "Event Starts In:" : "Acara Akan Dimulai Dalam:";
                     statusText.style.color = "var(--text-light)";
                     timerContainer.style.display = 'flex';
-                    const jam = Math.floor((selisih % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const jam = Math.floor(selisih / (1000 * 60 * 60));
                     const menit = Math.floor((selisih % (1000 * 60 * 60)) / (1000 * 60));
                     const detik = Math.floor((selisih % (1000 * 60)) / 1000);
                     document.getElementById('dashHours').innerText = String(jam).padStart(2, '0');
@@ -2713,10 +2713,10 @@
             const btn = document.getElementById('btnSubmit');
             btn.innerText = currentLang === 'en' ? "Processing..." : "Memproses..."; btn.disabled = true;
 
-            const chosenDate = document.getElementById('eventDate').value;
+                        const chosenDate = document.getElementById('eventDate').value;
             const todayStr = getTodayDateString();
-            if (chosenDate !== todayStr) {
-                showToast(currentLang === 'en' ? "Event date must be set for today." : "Tanggal acara hanya bisa diatur untuk hari ini.");
+            if (!chosenDate || chosenDate < todayStr) {
+                showToast(currentLang === 'en' ? "Event date cannot be in the past." : "Tanggal acara tidak boleh di masa lalu.");
                 btn.innerText = currentLang === 'en' ? "Continue \u2192" : "Lanjutkan \u2192";
                 btn.disabled = false;
                 return;
@@ -2832,10 +2832,10 @@
             const btn = document.getElementById('btnUpdateEvent');
             btn.innerText = currentLang === 'en' ? "Saving..." : "Menyimpan..."; btn.disabled = true;
 
-            const chosenEditDate = document.getElementById('editEventDate').value;
+                        const chosenEditDate = document.getElementById('editEventDate').value;
             const todayStr = getTodayDateString();
-            if (chosenEditDate !== todayStr) {
-                showToast(currentLang === 'en' ? "Event date must be set for today." : "Tanggal acara hanya bisa diatur untuk hari ini.");
+            if (!chosenEditDate || chosenEditDate < todayStr) {
+                showToast(currentLang === 'en' ? "Event date cannot be in the past." : "Tanggal acara tidak boleh di masa lalu.");
                 btn.innerText = currentLang === 'en' ? "Save Settings" : "Simpan Pengaturan";
                 btn.disabled = false;
                 return;
