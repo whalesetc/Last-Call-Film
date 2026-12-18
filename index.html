@@ -2857,89 +2857,139 @@
     }
 
     const width = 600;
-    const height = 780;
+    const height = 800;
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
 
-    // Latar belakang cream sesuai web
+    // Latar belakang cream
     ctx.fillStyle = '#F3ECE0';
     ctx.fillRect(0, 0, width, height);
 
-    // Bingkai tipis lembut
-    ctx.strokeStyle = 'rgba(92, 71, 56, 0.25)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(24, 24, width - 48, height - 48);
+    // Bingkai luar tipis cokelat tua
+    ctx.strokeStyle = '#5C4738';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(32, 32, width - 64, height - 64);
 
-    // Cek apakah user ingin menyertakan nama acara
+    // Cek apakah nama acara disertakan
     const includeTitle = document.getElementById('includeEventTitleOnQr')?.checked;
 
-    // Posisi vertikal QR menyesuaikan ada/tidaknya judul
-    const qrSize = 340;
-    const qrX = (width - qrSize) / 2;
-    const qrY = includeTitle ? 190 : 155;
+    // Ukuran kotak putih & QR diperkecil agar proporsional
+    const boxSize = 290;
+    const boxX = (width - boxSize) / 2;
+    const boxY = includeTitle ? 265 : 210;
+    const qrPad = 24;
+    const qrSize = boxSize - qrPad * 2;
+    const qrX = boxX + qrPad;
+    const qrY = boxY + qrPad;
 
-    // Siku viewfinder minimalis di sekitar QR
+    // Helper menggambar kotak bersudut membulat (aman di Safari iPad)
+    const drawRoundRect = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    };
+
+    // Siku viewfinder tipis di luar kotak putih
     ctx.strokeStyle = '#5C4738';
-    ctx.lineWidth = 2.5;
-    const offset = 18;
-    const arm = 22;
+    ctx.lineWidth = 1.8;
+    const offset = 16;
+    const arm = 26;
 
-    // Top-Left
-    ctx.beginPath(); ctx.moveTo(qrX - offset + arm, qrY - offset); ctx.lineTo(qrX - offset, qrY - offset); ctx.lineTo(qrX - offset, qrY - offset + arm); ctx.stroke();
-    // Top-Right
-    ctx.beginPath(); ctx.moveTo(qrX + qrSize + offset - arm, qrY - offset); ctx.lineTo(qrX + qrSize + offset, qrY - offset); ctx.lineTo(qrX + qrSize + offset, qrY - offset + arm); ctx.stroke();
-    // Bottom-Left
-    ctx.beginPath(); ctx.moveTo(qrX - offset + arm, qrY + qrSize + offset); ctx.lineTo(qrX - offset, qrY + qrSize + offset); ctx.lineTo(qrX - offset, qrY + qrSize + offset - arm); ctx.stroke();
-    // Bottom-Right
-    ctx.beginPath(); ctx.moveTo(qrX + qrSize + offset - arm, qrY + qrSize + offset); ctx.lineTo(qrX + qrSize + offset, qrY + qrSize + offset); ctx.lineTo(qrX + qrSize + offset, qrY + qrSize + offset - arm); ctx.stroke();
+    // Kiri Atas
+    ctx.beginPath();
+    ctx.moveTo(boxX - offset + arm, boxY - offset);
+    ctx.lineTo(boxX - offset, boxY - offset);
+    ctx.lineTo(boxX - offset, boxY - offset + arm);
+    ctx.stroke();
+    // Kanan Atas
+    ctx.beginPath();
+    ctx.moveTo(boxX + boxSize + offset - arm, boxY - offset);
+    ctx.lineTo(boxX + boxSize + offset, boxY - offset);
+    ctx.lineTo(boxX + boxSize + offset, boxY - offset + arm);
+    ctx.stroke();
+    // Kiri Bawah
+    ctx.beginPath();
+    ctx.moveTo(boxX - offset + arm, boxY + boxSize + offset);
+    ctx.lineTo(boxX - offset, boxY + boxSize + offset);
+    ctx.lineTo(boxX - offset, boxY + boxSize + offset - arm);
+    ctx.stroke();
+    // Kanan Bawah
+    ctx.beginPath();
+    ctx.moveTo(boxX + boxSize + offset - arm, boxY + boxSize + offset);
+    ctx.lineTo(boxX + boxSize + offset, boxY + boxSize + offset);
+    ctx.lineTo(boxX + boxSize + offset, boxY + boxSize + offset - arm);
+    ctx.stroke();
 
-    // Kotak putih di belakang QR
+    // Kotak putih membulat di belakang QR
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(qrX, qrY, qrSize, qrSize);
+    drawRoundRect(boxX, boxY, boxSize, boxSize, 16);
+    ctx.fill();
+
+    // Helper spasi huruf untuk teks kecil di atas
+    const drawSpacedText = (text, centerX, y, spacing) => {
+        const chars = text.split('');
+        const widths = chars.map(ch => ctx.measureText(ch).width);
+        const totalWidth = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+        let curX = centerX - totalWidth / 2;
+        ctx.textAlign = 'left';
+        chars.forEach((ch, i) => {
+            ctx.fillText(ch, curX, y);
+            curX += widths[i] + spacing;
+        });
+    };
 
     const drawAndDownload = (source) => {
         ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
 
-        // Jika opsi judul dicentang, gambar judul di bagian atas
         if (includeTitle) {
-            const rawWaiting = document.getElementById('editWaitingText')?.value || 'THE WEDDING OF';
+            const rawWaiting = (document.getElementById('editWaitingText')?.value || 'THE WEDDING OF').toUpperCase();
             const eventName = document.getElementById('manageEventTitle')?.innerText || '';
 
-            // Waiting text (kecil uppercase)
-            ctx.fillStyle = '#6E6259';
-            ctx.textAlign = 'center';
-            ctx.font = '600 13px "Inter", sans-serif';
-            ctx.fillText(rawWaiting.toUpperCase(), width / 2, 75);
+            // Waiting text (serif kapital berjarak)
+            ctx.fillStyle = '#5C4738';
+            ctx.font = '400 17px "Playfair Display", serif';
+            drawSpacedText(rawWaiting, width / 2, 128, 3);
 
-            // Nama acara (besar Playfair Display)
+            // Nama acara (Playfair Display Italic)
             ctx.fillStyle = '#2B231D';
-            ctx.font = '700 32px "Playfair Display", serif';
-            ctx.fillText(eventName, width / 2, 115);
+            ctx.textAlign = 'center';
+            ctx.font = 'italic 500 50px "Playfair Display", serif';
+            ctx.fillText(eventName, width / 2, 186);
 
-            // Garis pembatas kecil dengan titik di tengah
-            ctx.strokeStyle = 'rgba(166, 106, 94, 0.4)';
-            ctx.lineWidth = 1;
+            // Garis pemisah tipis dengan titik di tengah
+            const divY = 220;
+            ctx.strokeStyle = '#A66A5E';
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.moveTo(width / 2 - 50, 138); ctx.lineTo(width / 2 - 10, 138);
-            ctx.moveTo(width / 2 + 10, 138); ctx.lineTo(width / 2 + 50, 138);
+            ctx.moveTo(width / 2 - 80, divY);
+            ctx.lineTo(width / 2 - 14, divY);
+            ctx.moveTo(width / 2 + 14, divY);
+            ctx.lineTo(width / 2 + 80, divY);
             ctx.stroke();
 
             ctx.fillStyle = '#A66A5E';
-            ctx.beginPath(); ctx.arc(width / 2, 138, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath();
+            ctx.arc(width / 2, divY, 3, 0, Math.PI * 2);
+            ctx.fill();
         }
 
-        // Tulisan di bawah QR code
+        // Tulisan di bawah QR (2 baris, Playfair Display)
         ctx.fillStyle = '#2B231D';
         ctx.textAlign = 'center';
-        ctx.font = '600 24px "Playfair Display", serif';
-        ctx.fillText('scan QR code and upload your photo', width / 2, qrY + qrSize + 65);
+        ctx.font = '400 28px "Playfair Display", serif';
+        ctx.fillText('scan QR code and', width / 2, boxY + boxSize + 68);
+        ctx.fillText('upload your photo', width / 2, boxY + boxSize + 104);
 
         // Tulisan memoircam di paling bawah
         ctx.fillStyle = '#5C4738';
-        ctx.font = '700 22px "Playfair Display", serif';
-        ctx.fillText('memoircam', width / 2, height - 52);
+        ctx.font = '700 21px "Playfair Display", serif';
+        ctx.fillText('memoircam', width / 2, height - 72);
 
         canvas.toBlob((blob) => {
             if (!blob) {
