@@ -2871,7 +2871,7 @@
     // Kotak putih di belakang QR agar mudah dipindai
     const qrSize = 360;
     const qrX = (width - qrSize) / 2;
-    const qrY = 120;
+    const qrY = 165;
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
 
@@ -2881,7 +2881,7 @@
         // Tulisan di bawah QR code
         ctx.fillStyle = '#2B231D';
         ctx.textAlign = 'center';
-        ctx.font = '500 26px "Inter", sans-serif';
+                ctx.font = '600 25px "Playfair Display", serif';
         ctx.fillText('scan QR code and upload your photo', width / 2, qrY + qrSize + 75);
 
         // Tulisan memoircam di paling bawah (font sama seperti judul)
