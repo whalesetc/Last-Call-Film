@@ -135,6 +135,7 @@
         </div>
     </div>
 
+    <script src="upload-queue.js"></script>
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyAkU02LCtMx-KAhsjLPmSsR0ZEs-jVlyHI",
@@ -263,6 +264,7 @@
                         if (snapshot.empty) {
                             grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 50px 0;">Belum ada foto yang diunggah di acara ini.</div>`;
                             updateSelectedCount();
+                            tampilkanDanProsesAntreanLokal();
                             return;
                         }
 
@@ -290,6 +292,7 @@
                         if (globalPhotosList.length === 0) {
                             grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 50px 0;">Belum ada foto yang tampil di album ini.</div>`;
                             updateSelectedCount();
+                            tampilkanDanProsesAntreanLokal();
                             return;
                         }
 
@@ -320,6 +323,7 @@
                             document.getElementById('galleryGrid').classList.add('selecting');
                         }
                         updateSelectedCount();
+                        tampilkanDanProsesAntreanLokal();
                     });
 
             } catch (err) {
@@ -556,6 +560,88 @@
                 alert("Gagal membuat file ZIP.");
                 btn.innerText = "Unduh Semua (.zip)";
                 btn.disabled = false;
+            });
+        }
+
+        async function tampilkanDanProsesAntreanLokal() {
+            if (!eventId || typeof MCQueue === 'undefined') return;
+            const grid = document.getElementById('galleryGrid');
+            if (!grid) return;
+
+            let pendingItems = [];
+            try {
+                pendingItems = await MCQueue.getAll(eventId);
+            } catch (e) {
+                console.warn('Gagal membaca antrean lokal:', e);
+                return;
+            }
+
+            // Hapus tampilan pending lama agar tidak ganda saat Firestore update
+            grid.querySelectorAll('[data-pending-card="true"]').forEach(el => el.remove());
+
+            const existingIds = new Set(globalPhotosList.map(p => p.id));
+            const visiblePending = pendingItems.filter(item => {
+                const pid = item.meta && item.meta.photoId;
+                return !pid || !existingIds.has(pid);
+            });
+
+            if (visiblePending.length === 0) return;
+
+            // Kalau sebelumnya tertulis "Belum ada foto...", bersihkan dulu
+            if (globalPhotosList.length === 0) {
+                grid.innerHTML = '';
+            }
+
+            visiblePending.forEach(item => {
+                const imgSrc = (item.meta && item.meta.dataUrl)
+                    ? item.meta.dataUrl
+                    : URL.createObjectURL(item.blob);
+                const guest = (item.meta && item.meta.guestName) || 'Tamu';
+
+                const card = document.createElement('div');
+                card.className = 'photo-card';
+                card.setAttribute('data-pending-card', 'true');
+                card.id = `pending-${item.id}`;
+                card.innerHTML = `
+                    <div class="photo-wrapper">
+                        <img src="${imgSrc}" alt="Mengupload foto">
+                        <span style="position:absolute;bottom:8px;left:8px;background:rgba(43,35,29,0.78);color:#FAF6EE;font-size:0.7rem;padding:4px 8px;border-radius:999px;font-weight:600;">
+                            Mengupload...
+                        </span>
+                    </div>
+                    <div class="photo-footer">
+                        <span class="guest-tag">👤 ${guest}</span>
+                        <span class="time-tag">Menyimpan</span>
+                    </div>
+                `;
+                grid.prepend(card);
+            });
+
+            // Lanjutkan proses upload di latar belakang sampai masuk Firestore
+            MCQueue.processQueue(async (item) => {
+                const meta = item.meta || {};
+                if (!meta.photoId || !meta.dataUrl) return;
+                const docRef = db.collection('events').doc(eventId).collection('photos').doc(meta.photoId);
+                await docRef.set({
+                    guestName: meta.guestName || 'Tamu',
+                    deviceId: meta.deviceId || '',
+                    url: meta.dataUrl,
+                    imageUrl: meta.dataUrl,
+                    filterUsed: 'filter-original',
+                    uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+            }, {
+                eventId,
+                onUploaded: (item) => {
+                    const el = document.getElementById(`pending-${item.id}`);
+                    if (el) el.remove();
+                },
+                onError: (item, err) => {
+                    console.warn('Upload tertunda di album:', err);
+                    const el = document.getElementById(`pending-${item.id}`);
+                    const badge = el ? el.querySelector('span') : null;
+                    if (badge) badge.innerText = 'Menunggu jaringan...';
+                }
             });
         }
     </script>
