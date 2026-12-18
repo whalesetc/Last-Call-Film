@@ -813,6 +813,7 @@
                         <input type="text" id="cameraLinkInput" class="form-control" style="padding: 10px; font-size: 0.8rem; flex: 1;" readonly>
                         <button class="btn-primary" onclick="salinLink()" style="padding: 10px 15px; font-size: 0.85rem;" data-i18n="copyBtn">Salin</button>
                     </div>
+                    <button type="button" onclick="downloadQrCard()" style="width: 100%; padding: 10px 14px; margin-bottom: 8px; background-color: #FAF6EE; color: #5C4738; border: 1.5px solid rgba(92, 71, 56, 0.35); border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer;">Download QR Code</button>
                     <button class="btn-outline" onclick="bukaKamera()" style="width: 100%; margin-bottom: 8px; padding: 10px;" data-i18n="openCameraTab">Buka Kamera di Tab Baru &rarr;</button>
                     <button onclick="bukaAlbum()" style="width: 100%; margin-bottom: 8px; padding: 12px; background-color: var(--accent); color: #FAF6EE; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;" data-i18n="openAlbumZip">Buka Album & Unduh ZIP &darr;</button>
                     
@@ -2842,6 +2843,77 @@
                 btn.disabled = false;
             }
         });
+        async function downloadQrCard() {
+    const qrImg = document.querySelector('#qrcodeImageManage img');
+    const qrCanvas = document.querySelector('#qrcodeImageManage canvas');
+
+    if (!qrImg && !qrCanvas) {
+        alert('QR code belum siap, silakan coba beberapa detik lagi.');
+        return;
+    }
+
+    if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+    }
+
+    const width = 600;
+    const height = 780;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    // Latar belakang cream sesuai web
+    ctx.fillStyle = '#F3ECE0';
+    ctx.fillRect(0, 0, width, height);
+
+    // Bingkai tipis lembut
+    ctx.strokeStyle = 'rgba(92, 71, 56, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 24, width - 48, height - 48);
+
+    // Kotak putih di belakang QR agar mudah dipindai
+    const qrSize = 360;
+    const qrX = (width - qrSize) / 2;
+    const qrY = 120;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
+
+    const drawQr = (source) => {
+        ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
+
+        // Tulisan di bawah QR code
+        ctx.fillStyle = '#2B231D';
+        ctx.textAlign = 'center';
+        ctx.font = '500 26px "Inter", sans-serif';
+        ctx.fillText('scan QR code and upload your photo', width / 2, qrY + qrSize + 75);
+
+        // Tulisan memoircam di paling bawah (font sama seperti judul)
+        ctx.fillStyle = '#5C4738';
+        ctx.font = '700 24px "Playfair Display", serif';
+        ctx.fillText('memoircam', width / 2, height - 56);
+
+        const link = document.createElement('a');
+        link.download = 'memoircam-qrcode.png';
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    if (qrCanvas) {
+        drawQr(qrCanvas);
+    } else if (qrImg.complete && qrImg.naturalWidth > 0) {
+        drawQr(qrImg);
+    } else {
+        const tempImg = new Image();
+        tempImg.crossOrigin = 'anonymous';
+        tempImg.onload = () => drawQr(tempImg);
+        tempImg.onerror = () => alert('Gagal memuat gambar QR code.');
+        tempImg.src = qrImg.src;
+    }
+}
+    
     </script>
 </body>
 </html>
