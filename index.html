@@ -405,7 +405,59 @@
         .filter-scroll-container { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 8px; scroll-behavior: smooth; max-width: 100%; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
         .filter-scroll-container::-webkit-scrollbar { height: 5px; }
         .filter-scroll-container::-webkit-scrollbar-thumb { background: rgba(92, 71, 56, 0.25); border-radius: 3px; }
-
+        .qr-theme-scroll {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 2px 8px;
+            margin-top: 6px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+        .qr-theme-scroll::-webkit-scrollbar { height: 4px; }
+        .qr-theme-scroll::-webkit-scrollbar-thumb { background: rgba(92, 71, 56, 0.25); border-radius: 4px; }
+        .qr-theme-item {
+            flex: 0 0 58px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .qr-theme-thumb {
+            width: 58px;
+            height: 77px;
+            border-radius: 6px;
+            border: 2px solid rgba(92, 71, 56, 0.22);
+            background-color: #F3ECE0;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .qr-theme-item.active .qr-theme-thumb {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(92, 71, 56, 0.22);
+            transform: translateY(-1px);
+        }
+        .qr-theme-thumb.is-ori::after {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border: 1px solid #5C4738;
+        }
+        .qr-theme-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+        .qr-theme-item.active .qr-theme-label {
+            color: var(--accent);
+            font-weight: 700;
+        }
         .admin-panel { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 40px; }
         @media(min-width: 768px) { .admin-panel { grid-template-columns: 380px 1fr; } }
         
@@ -813,7 +865,11 @@
                         <input type="text" id="cameraLinkInput" class="form-control" style="padding: 10px; font-size: 0.8rem; flex: 1;" readonly>
                         <button class="btn-primary" onclick="salinLink()" style="padding: 10px 15px; font-size: 0.85rem;" data-i18n="copyBtn">Salin</button>
                     </div>
-                                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; margin-bottom: 8px; justify-content: center; font-size: 0.8rem; color: var(--text-muted);">
+                                                            <div style="text-align: left; margin-top: 8px; margin-bottom: 8px;">
+                        <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-light);">Pilih Desain Kartu QR:</div>
+                        <div id="qrThemePicker" class="qr-theme-scroll"></div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; justify-content: center; font-size: 0.8rem; color: var(--text-muted);">
                         <input type="checkbox" id="includeEventTitleOnQr" checked style="accent-color: var(--accent); cursor: pointer; width: 14px; height: 14px;">
                         <label for="includeEventTitleOnQr" style="cursor: pointer; user-select: none;">Sertakan nama acara di kartu QR</label>
                     </div>
@@ -2847,7 +2903,49 @@
                 btn.disabled = false;
             }
         });
-        function downloadQrCard() {
+        const QR_CARD_TEMPLATES = [
+    { key: 'ori', name: 'Polos', src: '' },
+    { key: 'line-art', name: 'Line Art', src: 'qr-templates/line-art.png' },
+    { key: 'watercolor', name: 'Roses', src: 'qr-templates/watercolor.png' },
+    { key: 'pampas', name: 'Pampas', src: 'qr-templates/pampas.png' },
+    { key: 'vintage', name: 'Vintage', src: 'qr-templates/vintage.png' },
+    { key: 'art-deco', name: 'Art Deco', src: 'qr-templates/art-deco.png' },
+    { key: 'olive', name: 'Olive', src: 'qr-templates/olive.png' },
+    { key: 'boho', name: 'Boho', src: 'qr-templates/boho.png' },
+    { key: 'wildflower', name: 'Wildflower', src: 'qr-templates/wildflower.png' },
+    { key: 'celestial', name: 'Celestial', src: 'qr-templates/celestial.png' },
+    { key: 'ribbon', name: 'Ribbon', src: 'qr-templates/ribbon.png' }
+];
+
+let selectedQrTemplateKey = 'ori';
+
+function renderQrThemePicker() {
+    const picker = document.getElementById('qrThemePicker');
+    if (!picker) return;
+
+    picker.innerHTML = QR_CARD_TEMPLATES.map((tpl) => {
+        const isActive = tpl.key === selectedQrTemplateKey ? 'active' : '';
+        const isOriClass = tpl.key === 'ori' ? 'is-ori' : '';
+        const bgStyle = tpl.src ? `background-image: url('${tpl.src}');` : '';
+        return `
+            <div class="qr-theme-item ${isActive}" onclick="selectQrTemplate('${tpl.key}')">
+                <div class="qr-theme-thumb ${isOriClass}" style="${bgStyle}"></div>
+                <div class="qr-theme-label">${tpl.name}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+function selectQrTemplate(key) {
+    selectedQrTemplateKey = key;
+    renderQrThemePicker();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderQrThemePicker();
+});
+
+function downloadQrCard() {
     const qrImg = document.querySelector('#qrCodeImageManage img');
     const qrCanvas = document.querySelector('#qrCodeImageManage canvas');
 
@@ -2856,7 +2954,7 @@
         return;
     }
 
-            const scale = 2; // Hasil: 1200 × 1600 px (tulisan & QR tajam)
+    const scale = 2; // Hasil: 1200 × 1600 px (tajam untuk cetak & HP)
     const width = 600;
     const height = 800;
     const canvas = document.createElement('canvas');
@@ -2865,28 +2963,9 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
 
-    // Latar belakang cream
-    ctx.fillStyle = '#F3ECE0';
-    ctx.fillRect(0, 0, width, height);
-
-    // Bingkai luar tipis cokelat tua
-    ctx.strokeStyle = '#5C4738';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(32, 32, width - 64, height - 64);
-
-    // Cek apakah nama acara disertakan
     const includeTitle = document.getElementById('includeEventTitleOnQr')?.checked;
+    const selectedTpl = QR_CARD_TEMPLATES.find(t => t.key === selectedQrTemplateKey) || QR_CARD_TEMPLATES[0];
 
-    // Ukuran kotak putih & QR diperkecil agar proporsional
-    const boxSize = 290;
-    const boxX = (width - boxSize) / 2;
-    const boxY = includeTitle ? 265 : 210;
-    const qrPad = 24;
-    const qrSize = boxSize - qrPad * 2;
-    const qrX = boxX + qrPad;
-    const qrY = boxY + qrPad;
-
-    // Helper menggambar kotak bersudut membulat (aman di Safari iPad)
     const drawRoundRect = (x, y, w, h, r) => {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -2897,43 +2976,6 @@
         ctx.closePath();
     };
 
-    // Siku viewfinder tipis di luar kotak putih
-    ctx.strokeStyle = '#5C4738';
-    ctx.lineWidth = 1.8;
-    const offset = 16;
-    const arm = 26;
-
-    // Kiri Atas
-    ctx.beginPath();
-    ctx.moveTo(boxX - offset + arm, boxY - offset);
-    ctx.lineTo(boxX - offset, boxY - offset);
-    ctx.lineTo(boxX - offset, boxY - offset + arm);
-    ctx.stroke();
-    // Kanan Atas
-    ctx.beginPath();
-    ctx.moveTo(boxX + boxSize + offset - arm, boxY - offset);
-    ctx.lineTo(boxX + boxSize + offset, boxY - offset);
-    ctx.lineTo(boxX + boxSize + offset, boxY - offset + arm);
-    ctx.stroke();
-    // Kiri Bawah
-    ctx.beginPath();
-    ctx.moveTo(boxX - offset + arm, boxY + boxSize + offset);
-    ctx.lineTo(boxX - offset, boxY + boxSize + offset);
-    ctx.lineTo(boxX - offset, boxY + boxSize + offset - arm);
-    ctx.stroke();
-    // Kanan Bawah
-    ctx.beginPath();
-    ctx.moveTo(boxX + boxSize + offset - arm, boxY + boxSize + offset);
-    ctx.lineTo(boxX + boxSize + offset, boxY + boxSize + offset);
-    ctx.lineTo(boxX + boxSize + offset, boxY + boxSize + offset - arm);
-    ctx.stroke();
-
-    // Kotak putih membulat di belakang QR
-    ctx.fillStyle = '#FFFFFF';
-    drawRoundRect(boxX, boxY, boxSize, boxSize, 16);
-    ctx.fill();
-
-    // Helper spasi huruf untuk teks kecil di atas
     const drawSpacedText = (text, centerX, y, spacing) => {
         const chars = text.split('');
         const widths = chars.map(ch => ctx.measureText(ch).width);
@@ -2946,51 +2988,80 @@
         });
     };
 
-    const drawAndDownload = (source) => {
-                ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
+    const renderForeground = (qrSource, bgImage) => {
+        // Latar belakang cream
+        ctx.fillStyle = '#F3ECE0';
+        ctx.fillRect(0, 0, width, height);
+
+        if (bgImage) {
+            ctx.drawImage(bgImage, 0, 0, width, height);
+        } else {
+            // Bingkai tipis khusus tema Polos / Ori
+            ctx.strokeStyle = '#5C4738';
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(32, 32, width - 64, height - 64);
+        }
+
+        const boxSize = 290;
+        const boxX = (width - boxSize) / 2;
+        const boxY = includeTitle ? 265 : 210;
+        const qrPad = 24;
+        const qrSize = boxSize - qrPad * 2;
+        const qrX = boxX + qrPad;
+        const qrY = boxY + qrPad;
+
+        // Siku viewfinder tipis di luar kotak putih
+        ctx.strokeStyle = '#5C4738';
+        ctx.lineWidth = 1.8;
+        const offset = 16;
+        const arm = 26;
+
+        ctx.beginPath(); ctx.moveTo(boxX - offset + arm, boxY - offset); ctx.lineTo(boxX - offset, boxY - offset); ctx.lineTo(boxX - offset, boxY - offset + arm); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(boxX + boxSize + offset - arm, boxY - offset); ctx.lineTo(boxX + boxSize + offset, boxY - offset); ctx.lineTo(boxX + boxSize + offset, boxY - offset + arm); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(boxX - offset + arm, boxY + boxSize + offset); ctx.lineTo(boxX - offset, boxY + boxSize + offset); ctx.lineTo(boxX - offset, boxY + boxSize + offset - arm); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(boxX + boxSize + offset - arm, boxY + boxSize + offset); ctx.lineTo(boxX + boxSize + offset, boxY + boxSize + offset); ctx.lineTo(boxX + boxSize + offset, boxY + boxSize + offset - arm); ctx.stroke();
+
+        // Kotak putih membulat di belakang QR
+        ctx.fillStyle = '#FFFFFF';
+        drawRoundRect(boxX, boxY, boxSize, boxSize, 16);
+        ctx.fill();
+
+        // QR code tajam tanpa blur
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(qrSource, qrX, qrY, qrSize, qrSize);
         ctx.imageSmoothingEnabled = true;
 
         if (includeTitle) {
             const rawWaiting = (document.getElementById('editWaitingText')?.value || 'THE WEDDING OF').toUpperCase();
             const eventName = document.getElementById('manageEventTitle')?.innerText || '';
 
-            // Waiting text (serif kapital berjarak)
             ctx.fillStyle = '#5C4738';
             ctx.font = '400 17px "Playfair Display", serif';
             drawSpacedText(rawWaiting, width / 2, 128, 3);
 
-            // Nama acara (Playfair Display Italic)
             ctx.fillStyle = '#2B231D';
             ctx.textAlign = 'center';
             ctx.font = 'italic 500 50px "Playfair Display", serif';
             ctx.fillText(eventName, width / 2, 186);
 
-            // Garis pemisah tipis dengan titik di tengah
             const divY = 220;
             ctx.strokeStyle = '#A66A5E';
             ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.moveTo(width / 2 - 80, divY);
-            ctx.lineTo(width / 2 - 14, divY);
-            ctx.moveTo(width / 2 + 14, divY);
-            ctx.lineTo(width / 2 + 80, divY);
+            ctx.moveTo(width / 2 - 80, divY); ctx.lineTo(width / 2 - 14, divY);
+            ctx.moveTo(width / 2 + 14, divY); ctx.lineTo(width / 2 + 80, divY);
             ctx.stroke();
 
             ctx.fillStyle = '#A66A5E';
-            ctx.beginPath();
-            ctx.arc(width / 2, divY, 3, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(width / 2, divY, 3, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Tulisan di bawah QR (2 baris, Playfair Display)
         ctx.fillStyle = '#2B231D';
         ctx.textAlign = 'center';
         ctx.font = '400 28px "Playfair Display", serif';
         ctx.fillText('scan QR code and', width / 2, boxY + boxSize + 68);
         ctx.fillText('upload your photo', width / 2, boxY + boxSize + 104);
 
-        // Tulisan memoircam di paling bawah
         ctx.fillStyle = '#5C4738';
         ctx.font = '700 21px "Playfair Display", serif';
         ctx.fillText('memoircam', width / 2, height - 72);
@@ -3003,7 +3074,7 @@
             const blobUrl = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = blobUrl;
-            link.download = 'memoircam-qrcode.png';
+            link.download = `memoircam-qrcode-${selectedTpl.key}.png`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -3011,14 +3082,28 @@
         }, 'image/png');
     };
 
+    const startDraw = (qrSource) => {
+        if (!selectedTpl.src) {
+            renderForeground(qrSource, null);
+            return;
+        }
+        const bgImg = new Image();
+        bgImg.onload = () => renderForeground(qrSource, bgImg);
+        bgImg.onerror = () => {
+            alert(`Template "${selectedTpl.name}" belum ditemukan di folder qr-templates/.`);
+            renderForeground(qrSource, null);
+        };
+        bgImg.src = selectedTpl.src;
+    };
+
     if (qrCanvas) {
-        drawAndDownload(qrCanvas);
+        startDraw(qrCanvas);
     } else if (qrImg.complete && qrImg.naturalWidth > 0) {
-        drawAndDownload(qrImg);
+        startDraw(qrImg);
     } else {
         const tempImg = new Image();
         tempImg.crossOrigin = 'anonymous';
-        tempImg.onload = () => drawAndDownload(tempImg);
+        tempImg.onload = () => startDraw(tempImg);
         tempImg.onerror = () => alert('Gagal memuat gambar QR code.');
         tempImg.src = qrImg.src;
     }
