@@ -344,7 +344,8 @@
             
             <div class="countdown-status-label" id="lblCountdownStatus">KAMERA AKAN TERBUKA DALAM:</div>
             
-            <div class="countdown-boxes" id="countdownTimerGroup">
+                        <div class="countdown-boxes" id="countdownTimerGroup">
+                <div class="c-box" id="boxDaysWrap" style="display: none;"><div class="c-val" id="boxDays">00</div><div class="c-lbl" data-i18n="daysLbl">Hari</div></div>
                 <div class="c-box"><div class="c-val" id="boxHours">00</div><div class="c-lbl" data-i18n="hoursLbl">Jam</div></div>
                 <div class="c-box"><div class="c-val" id="boxMinutes">00</div><div class="c-lbl" data-i18n="minsLbl">Menit</div></div>
                 <div class="c-box"><div class="c-val" id="boxSeconds">00</div><div class="c-lbl" data-i18n="secsLbl">Detik</div></div>
@@ -598,7 +599,8 @@
 
         let currentLang = 'id';
         const translations = {
-            id: {
+                        id: {
+                daysLbl: "Hari",
                 hoursLbl: "Jam",
                 minsLbl: "Menit",
                 secsLbl: "Detik",
@@ -618,7 +620,8 @@
                 savingLabel: "Menyimpan",
                 emptyAlbum: "Belum ada foto di album ini."
             },
-            en: {
+                        en: {
+                daysLbl: "Days",
                 hoursLbl: "Hours",
                 minsLbl: "Mins",
                 secsLbl: "Secs",
@@ -1342,9 +1345,16 @@ if (!guestName) {
                     ? translations[currentLang].quotaFullMsg
                     : translations[currentLang].readyShoot;
 
+                                const hari = Math.floor(selisih / (1000 * 60 * 60 * 24));
                 const jam = Math.floor((selisih % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
                 const menit = Math.floor((selisih % (1000 * 60 * 60)) / (1000 * 60));
                 const detik = Math.floor((selisih % (1000 * 60)) / 1000);
+
+                const boxDaysWrap = document.getElementById('boxDaysWrap');
+                if (boxDaysWrap) {
+                    boxDaysWrap.style.display = hari > 0 ? 'block' : 'none';
+                    document.getElementById('boxDays').innerText = String(hari).padStart(2, '0');
+                }
                 document.getElementById('boxHours').innerText = String(jam).padStart(2, '0');
                 document.getElementById('boxMinutes').innerText = String(menit).padStart(2, '0');
                 document.getElementById('boxSeconds').innerText = String(detik).padStart(2, '0');
