@@ -584,10 +584,11 @@
         let useHardwareZoom = false;
         let minHardwareZoom = 1.0;
         let maxHardwareZoom = 3.0;
-        let isUnlimitedPhotoLimit = false;
-        let totalPhotoLimit = 36;
-        let deviceRemainingQuota = 36;
+                let isUnlimitedPhotoLimit = false;
+        let totalPhotoLimit = 0;
+        let deviceRemainingQuota = 0;
         let isDeviceQuotaFull = false;
+        let isQuotaLoaded = false;
 
         let pendingRetryQueue = [];
         let isFlushingQueue = false;
@@ -868,19 +869,21 @@
             setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
         }
 
-        async function muatKuotaPerangkat(limitBawaan) {
+                async function muatKuotaPerangkat(limitBawaan) {
             if (isDeviceQuotaFull) {
                 deviceRemainingQuota = 0;
+                isQuotaLoaded = true;
                 perbaruiTampilanKuota();
                 return;
             }
             if (isUnlimitedPhotoLimit) {
                 deviceRemainingQuota = 9999;
+                isQuotaLoaded = true;
                 perbaruiTampilanKuota();
                 return;
             }
 
-            // 1. Tampilkan dulu dari lokal agar tidak sempat kedip ke angka besar
+            // 1. Siapkan nilai awal dari lokal (masih terkunci sampai cek Firestore selesai)
             const quotaKey = `tlc_device_quota_${storageScope}`;
             const savedQuota = getStorageItem(quotaKey);
             if (savedQuota === null || savedQuota === '' || Number.isNaN(parseInt(savedQuota, 10))) {
@@ -888,7 +891,6 @@
             } else {
                 deviceRemainingQuota = Math.max(0, Math.min(limitBawaan, parseInt(savedQuota, 10)));
             }
-            perbaruiTampilanKuota();
 
             // 2. Sinkronkan dengan jumlah foto asli perangkat ini di Firestore + antrean MCQueue
             try {
@@ -913,18 +915,20 @@
                 // Ambil angka paling kecil (paling aman, tidak bisa di-reset)
                 deviceRemainingQuota = Math.min(deviceRemainingQuota, serverRemaining);
                 simpanKuotaLokal();
-                perbaruiTampilanKuota();
             } catch (err) {
                 console.warn('Gagal sinkron kuota dari Firestore:', err);
+            } finally {
+                isQuotaLoaded = true;
+                perbaruiTampilanKuota();
             }
         }
 
-        function perbaruiTampilanKuota() {
+                function perbaruiTampilanKuota() {
             const badge = document.getElementById('quotaBadgeText');
             const shutterBtn = document.getElementById('btnShutter');
 
-            if (isDeviceQuotaFull) {
-                badge.innerText = '0';
+            if (!isQuotaLoaded) {
+                badge.innerText = '--';
                 shutterBtn.disabled = true;
                 shutterBtn.style.opacity = '0.45';
                 return;
