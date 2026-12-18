@@ -419,6 +419,9 @@
 
     <script src="upload-queue.js"></script>
     <script>
+        if (window.location.hostname.startsWith('www.')) {
+    window.location.replace(window.location.href.replace('://www.', '://'));
+}
         const firebaseConfig = {
             apiKey: "AIzaSyAkU02LCtMx-KAhsjLPmSsR0ZEs-jVlyHI",
             authDomain: "the-last-call-film.firebaseapp.com",
@@ -533,9 +536,43 @@
 
         let currentEventData = null;
         let guestName = (getStorageItem(`tlc_guest_name_${storageScope}`) || '').trim();
+                function buatDeviceFingerprint() {
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                ctx.textBaseline = 'top';
+                ctx.font = '14px Arial';
+                ctx.fillStyle = '#5C4738';
+                ctx.fillText('memoircam-fp-v1', 2, 2);
+                const canvasSig = canvas.toDataURL().slice(-64);
+
+                const raw = [
+                    screen.width,
+                    screen.height,
+                    screen.colorDepth,
+                    window.devicePixelRatio || 1,
+                    navigator.hardwareConcurrency || 0,
+                    navigator.language || '',
+                    Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+                    navigator.platform || '',
+                    canvasSig
+                ].join('|');
+
+                let hash = 5381;
+                for (let i = 0; i < raw.length; i++) {
+                    hash = ((hash << 5) + hash) + raw.charCodeAt(i);
+                    hash = hash & hash;
+                }
+                return 'fp_' + Math.abs(hash).toString(36);
+            } catch (e) {
+                return null;
+            }
+        }
+
         let deviceId = getStorageItem(`tlc_device_id_${storageScope}`);
+        const fpId = buatDeviceFingerprint();
         if (!deviceId) {
-            deviceId = 'dev_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now();
+            deviceId = fpId || ('dev_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now());
             setStorageItem(`tlc_device_id_${storageScope}`, deviceId);
         }
 
@@ -1131,12 +1168,17 @@
                 }
                 sinkronkanAntreanLokalKamera();
 
-                if (!guestName) {
-                    document.getElementById('guestNameModal').style.display = 'flex';
-                } else {
-                    document.getElementById('guestNameModal').style.display = 'none';
-                    await catatKehadiranTamu(guestName);
-                }
+                if (!guestName && quotaCheck.alreadyRegistered && quotaCheck.guestData && quotaCheck.guestData.name) {
+    guestName = quotaCheck.guestData.name;
+    setStorageItem(`tlc_guest_name_${storageScope}`, guestName);
+}
+
+if (!guestName) {
+    document.getElementById('guestNameModal').style.display = 'flex';
+} else {
+    document.getElementById('guestNameModal').style.display = 'none';
+    await catatKehadiranTamu(guestName);
+}
 
             } catch (err) {
                 console.error(err);
