@@ -813,6 +813,10 @@
                         <input type="text" id="cameraLinkInput" class="form-control" style="padding: 10px; font-size: 0.8rem; flex: 1;" readonly>
                         <button class="btn-primary" onclick="salinLink()" style="padding: 10px 15px; font-size: 0.85rem;" data-i18n="copyBtn">Salin</button>
                     </div>
+                                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; margin-bottom: 8px; justify-content: center; font-size: 0.8rem; color: var(--text-muted);">
+                        <input type="checkbox" id="includeEventTitleOnQr" checked style="accent-color: var(--accent); cursor: pointer; width: 14px; height: 14px;">
+                        <label for="includeEventTitleOnQr" style="cursor: pointer; user-select: none;">Sertakan nama acara di kartu QR</label>
+                    </div>
                     <button type="button" onclick="downloadQrCard()" style="width: 100%; padding: 10px 14px; margin-bottom: 8px; background-color: #FAF6EE; color: #5C4738; border: 1.5px solid rgba(92, 71, 56, 0.35); border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer;">Download QR Code</button>
                     <button class="btn-outline" onclick="bukaKamera()" style="width: 100%; margin-bottom: 8px; padding: 10px;" data-i18n="openCameraTab">Buka Kamera di Tab Baru &rarr;</button>
                     <button onclick="bukaAlbum()" style="width: 100%; margin-bottom: 8px; padding: 12px; background-color: var(--accent); color: #FAF6EE; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;" data-i18n="openAlbumZip">Buka Album & Unduh ZIP &darr;</button>
@@ -2868,26 +2872,74 @@
     ctx.lineWidth = 3;
     ctx.strokeRect(24, 24, width - 48, height - 48);
 
-    // Kotak putih di belakang QR agar mudah dipindai
-    const qrSize = 360;
+    // Cek apakah user ingin menyertakan nama acara
+    const includeTitle = document.getElementById('includeEventTitleOnQr')?.checked;
+
+    // Posisi vertikal QR menyesuaikan ada/tidaknya judul
+    const qrSize = 340;
     const qrX = (width - qrSize) / 2;
-    const qrY = 165;
+    const qrY = includeTitle ? 190 : 155;
+
+    // Siku viewfinder minimalis di sekitar QR
+    ctx.strokeStyle = '#5C4738';
+    ctx.lineWidth = 2.5;
+    const offset = 18;
+    const arm = 22;
+
+    // Top-Left
+    ctx.beginPath(); ctx.moveTo(qrX - offset + arm, qrY - offset); ctx.lineTo(qrX - offset, qrY - offset); ctx.lineTo(qrX - offset, qrY - offset + arm); ctx.stroke();
+    // Top-Right
+    ctx.beginPath(); ctx.moveTo(qrX + qrSize + offset - arm, qrY - offset); ctx.lineTo(qrX + qrSize + offset, qrY - offset); ctx.lineTo(qrX + qrSize + offset, qrY - offset + arm); ctx.stroke();
+    // Bottom-Left
+    ctx.beginPath(); ctx.moveTo(qrX - offset + arm, qrY + qrSize + offset); ctx.lineTo(qrX - offset, qrY + qrSize + offset); ctx.lineTo(qrX - offset, qrY + qrSize + offset - arm); ctx.stroke();
+    // Bottom-Right
+    ctx.beginPath(); ctx.moveTo(qrX + qrSize + offset - arm, qrY + qrSize + offset); ctx.lineTo(qrX + qrSize + offset, qrY + qrSize + offset); ctx.lineTo(qrX + qrSize + offset, qrY + qrSize + offset - arm); ctx.stroke();
+
+    // Kotak putih di belakang QR
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
+    ctx.fillRect(qrX, qrY, qrSize, qrSize);
 
     const drawAndDownload = (source) => {
         ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
 
+        // Jika opsi judul dicentang, gambar judul di bagian atas
+        if (includeTitle) {
+            const rawWaiting = document.getElementById('editWaitingText')?.value || 'THE WEDDING OF';
+            const eventName = document.getElementById('manageEventTitle')?.innerText || '';
+
+            // Waiting text (kecil uppercase)
+            ctx.fillStyle = '#6E6259';
+            ctx.textAlign = 'center';
+            ctx.font = '600 13px "Inter", sans-serif';
+            ctx.fillText(rawWaiting.toUpperCase(), width / 2, 75);
+
+            // Nama acara (besar Playfair Display)
+            ctx.fillStyle = '#2B231D';
+            ctx.font = '700 32px "Playfair Display", serif';
+            ctx.fillText(eventName, width / 2, 115);
+
+            // Garis pembatas kecil dengan titik di tengah
+            ctx.strokeStyle = 'rgba(166, 106, 94, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(width / 2 - 50, 138); ctx.lineTo(width / 2 - 10, 138);
+            ctx.moveTo(width / 2 + 10, 138); ctx.lineTo(width / 2 + 50, 138);
+            ctx.stroke();
+
+            ctx.fillStyle = '#A66A5E';
+            ctx.beginPath(); ctx.arc(width / 2, 138, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+
         // Tulisan di bawah QR code
         ctx.fillStyle = '#2B231D';
         ctx.textAlign = 'center';
-                ctx.font = '600 25px "Playfair Display", serif';
-        ctx.fillText('scan QR code and upload your photo', width / 2, qrY + qrSize + 75);
+        ctx.font = '600 24px "Playfair Display", serif';
+        ctx.fillText('scan QR code and upload your photo', width / 2, qrY + qrSize + 65);
 
-        // Tulisan memoircam di paling bawah (font sama seperti judul)
+        // Tulisan memoircam di paling bawah
         ctx.fillStyle = '#5C4738';
-        ctx.font = '700 24px "Playfair Display", serif';
-        ctx.fillText('memoircam', width / 2, height - 56);
+        ctx.font = '700 22px "Playfair Display", serif';
+        ctx.fillText('memoircam', width / 2, height - 52);
 
         canvas.toBlob((blob) => {
             if (!blob) {
@@ -2916,8 +2968,7 @@
         tempImg.onerror = () => alert('Gagal memuat gambar QR code.');
         tempImg.src = qrImg.src;
     }
-}
-    
+}    
     </script>
 </body>
 </html>
