@@ -2856,7 +2856,7 @@
         return;
     }
 
-        const scale = 0.7;
+            const scale = 2; // Hasil: 1200 × 1600 px (tulisan & QR tajam)
     const width = 600;
     const height = 800;
     const canvas = document.createElement('canvas');
@@ -2947,7 +2947,9 @@
     };
 
     const drawAndDownload = (source) => {
+                ctx.imageSmoothingEnabled = false;
         ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
+        ctx.imageSmoothingEnabled = true;
 
         if (includeTitle) {
             const rawWaiting = (document.getElementById('editWaitingText')?.value || 'THE WEDDING OF').toUpperCase();
