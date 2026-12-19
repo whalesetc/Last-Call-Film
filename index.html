@@ -917,9 +917,19 @@
                             <small style="display: block; margin-top: 5px; font-size: 0.75rem; color: var(--text-muted);">Tanggal tidak dapat diubah. Hapus acara jika ingin mengganti tanggal.</small>
                         </div>
 
-                                                <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="font-size: 0.85rem;">Nama Acara / Mempelai</label>
-                            <input type="text" id="editEventName" class="form-control" style="padding: 10px;" oninput="updateEditEventPreview()" required>
+                                                                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="font-size: 0.85rem;">Jenis Acara</label>
+                            <div class="radio-group" id="editEventTypeGroup">
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editEventType" value="Wedding" onchange="ubahJenisAcaraEdit()"><strong>Pernikahan</strong></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editEventType" value="Birthday" onchange="ubahJenisAcaraEdit()"><strong>Ulang Tahun</strong></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editEventType" value="Event" onchange="ubahJenisAcaraEdit()"><strong>Event</strong></label>
+                                <label class="radio-card" style="padding: 8px;"><input type="radio" name="editEventType" value="Other" onchange="ubahJenisAcaraEdit()"><strong>Acara Lain</strong></label>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label id="editEventNameLabel" style="font-size: 0.85rem;">Pilih jenis acara terlebih dahulu</label>
+                            <input type="text" id="editEventName" class="form-control" style="padding: 10px; opacity: 0.6; cursor: not-allowed; background: #EFE7D8;" placeholder="Pilih jenis acara di atas..." oninput="updateEditEventPreview()" disabled required>
                         </div>
 
                         <div class="form-group" style="margin-bottom: 15px;">
