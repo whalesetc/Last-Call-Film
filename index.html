@@ -3031,10 +3031,49 @@ function downloadQrCard() {
             ctx.font = '400 17px "Playfair Display", serif';
             drawSpacedText(rawWaiting, width / 2, 128, 3);
 
-            ctx.fillStyle = '#2B231D';
+                        ctx.fillStyle = '#2B231D';
             ctx.textAlign = 'center';
-            ctx.font = 'italic 500 50px "Playfair Display", serif';
-            ctx.fillText(eventName, width / 2, 186);
+
+            const maxTextWidth = width - 160; // Patokan aman kiri & kanan (80px tiap sisi, di dalam garis bingkai)
+            let fontSize = 50;
+            ctx.font = `italic 500 ${fontSize}px "Playfair Display", serif`;
+
+            // 1. Kecilkan ukuran font otomatis sampai muat di 1 baris (batas minimal 30px)
+            while (ctx.measureText(eventName).width > maxTextWidth && fontSize > 30) {
+                fontSize -= 2;
+                ctx.font = `italic 500 ${fontSize}px "Playfair Display", serif`;
+            }
+
+            if (ctx.measureText(eventName).width <= maxTextWidth) {
+                // Muat 1 baris
+                ctx.fillText(eventName, width / 2, 186, maxTextWidth);
+            } else {
+                // 2. Jika masih terlalu panjang, bagi menjadi 2 baris rapi
+                let lines = [];
+                if (eventName.includes('&')) {
+                    const parts = eventName.split('&');
+                    lines = [parts[0].trim() + ' &', parts.slice(1).join('&').trim()];
+                } else {
+                    const words = eventName.trim().split(/\s+/);
+                    const mid = Math.ceil(words.length / 2);
+                    lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+                }
+
+                // Sesuaikan lagi ukuran font agar kedua baris tidak melewati garis
+                fontSize = 34;
+                ctx.font = `italic 500 ${fontSize}px "Playfair Display", serif`;
+                while (
+                    (ctx.measureText(lines[0]).width > maxTextWidth || ctx.measureText(lines[1]).width > maxTextWidth) &&
+                    fontSize > 22
+                ) {
+                    fontSize -= 2;
+                    ctx.font = `italic 500 ${fontSize}px "Playfair Display", serif`;
+                }
+
+                const lineHeight = fontSize + 6;
+                ctx.fillText(lines[0], width / 2, 168, maxTextWidth);
+                ctx.fillText(lines[1], width / 2, 168 + lineHeight, maxTextWidth);
+            }
 
             const divY = 220;
             ctx.strokeStyle = '#A66A5E';
