@@ -2094,13 +2094,15 @@
                 inputEl.style.cursor = 'text';
                 inputEl.style.background = '#FFFDF9';
             }
-                        if (waitingEl) {
+                                    if (waitingEl) {
                 waitingEl.value = cfg.waiting;
             }
+            updateCreatePreview();
         }
 
-        function pilihPresetBg(gradientCss, btnEl) {
-            document.getElementById('selectedPresetBg').value = gradientCss;
+                function pilihPresetBg(gradientCss, btnEl) {
+            const presetInput = document.getElementById('selectedPresetBg');
+            if (presetInput) presetInput.value = gradientCss;
 
             document.querySelectorAll('#defaultBgPresets button').forEach(b => {
                 b.style.borderColor = 'transparent';
@@ -2114,29 +2116,63 @@
             const wpInput = document.getElementById('wallpaperUrl');
             if (wpInput) wpInput.value = '';
 
-            const previewBg = document.getElementById('previewPhoneBg') || document.getElementById('editPreviewPhoneBg');
-            if (previewBg) {
-                previewBg.style.backgroundImage = gradientCss;
-                previewBg.style.filter = 'none';
-                previewBg.style.webkitFilter = 'none';
-                previewBg.style.transform = 'scale(1)';
-            }
+            updateCreatePreview();
         }
 
         function ubahEfekWallpaper(mode) {
-            const previewBg = document.getElementById('previewPhoneBg') || document.getElementById('editPreviewPhoneBg');
-            if (!previewBg) return;
+            const overlay = document.querySelector('#phoneScreen .phone-bg-overlay');
+            if (!overlay) return;
 
             if (mode === 'normal') {
-                previewBg.style.filter = 'none';
-                previewBg.style.webkitFilter = 'none';
-                previewBg.style.transform = 'scale(1)';
+                overlay.style.backdropFilter = 'none';
+                overlay.style.webkitBackdropFilter = 'none';
+                overlay.style.background = 'rgba(243, 236, 224, 0.2)';
             } else {
-                previewBg.style.filter = 'blur(12px)';
-                previewBg.style.webkitFilter = 'blur(12px)';
-                previewBg.style.transform = 'scale(1.1)';
+                overlay.style.backdropFilter = 'blur(12px)';
+                overlay.style.webkitBackdropFilter = 'blur(12px)';
+                overlay.style.background = 'rgba(243, 236, 224, 0.35)';
             }
         }
+
+        function updateCreatePreview() {
+            const screen = document.getElementById('phoneScreen');
+            const waitingEl = document.getElementById('previewWaitingText');
+            const titleEl = document.getElementById('previewEventTitle');
+
+            const eventNameVal = document.getElementById('eventName')?.value.trim();
+            const waitingVal = document.getElementById('waitingText')?.value.trim();
+            const presetBgVal = document.getElementById('selectedPresetBg')?.value;
+            const wallpaperVal = document.getElementById('wallpaperUrl')?.value;
+            const blurMode = document.querySelector('input[name="wallpaperBlur"]:checked')?.value || 'blur';
+
+            if (waitingEl) waitingEl.innerText = (waitingVal || 'THE WEDDING OF').toUpperCase();
+            if (titleEl) titleEl.innerText = eventNameVal || 'Nama Acara';
+
+            if (screen) {
+                if (presetBgVal) {
+                    screen.style.backgroundImage = presetBgVal;
+                    const overlay = screen.querySelector('.phone-bg-overlay');
+                    if (overlay) {
+                        overlay.style.backdropFilter = 'none';
+                        overlay.style.webkitBackdropFilter = 'none';
+                        overlay.style.background = 'rgba(243, 236, 224, 0.08)';
+                    }
+                } else {
+                    if (wallpaperVal) {
+                        screen.style.backgroundImage = `url('${wallpaperVal}')`;
+                    }
+                    ubahEfekWallpaper(blurMode);
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const nameInput = document.getElementById('eventName');
+            const waitingInput = document.getElementById('waitingText');
+            if (nameInput) nameInput.addEventListener('input', updateCreatePreview);
+            if (waitingInput) waitingInput.addEventListener('input', updateCreatePreview);
+            updateCreatePreview();
+        });
         function perbaruiPresetOtomatis() {
             const tipe = document.getElementById('eventType').value;
             const orientasi = document.querySelector('input[name="wallpaperOrientation"]:checked').value;
