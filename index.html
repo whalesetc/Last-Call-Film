@@ -373,9 +373,8 @@
         .phone-mockup::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 80px; height: 18px; background: #2B231D; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; z-index: 10; }
         
         .phone-screen { width: 100%; height: 100%; background-size: cover; background-position: center; position: relative; overflow: hidden; }
-        .phone-screen::before {
-            content: ''; position: absolute; top: -10px; left: -10px; right: -10px; bottom: -10px;
-            background: inherit; filter: blur(6px); -webkit-filter: blur(6px); transform: scale(1.1); z-index: 1;
+                .phone-screen::before {
+            display: none;
         }
         .phone-bg-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(43, 35, 29, 0.45); z-index: 2; }
         
@@ -2142,7 +2141,7 @@
             const eventNameVal = document.getElementById('eventName')?.value.trim();
             const waitingVal = document.getElementById('waitingText')?.value.trim();
             const presetBgVal = document.getElementById('selectedPresetBg')?.value;
-            const wallpaperVal = document.getElementById('wallpaperUrl')?.value;
+                        const wallpaperVal = selectedWallpaperUrl;
             const blurMode = document.querySelector('input[name="wallpaperBlur"]:checked')?.value || 'blur';
 
             if (waitingEl) waitingEl.innerText = (waitingVal || 'THE WEDDING OF').toUpperCase();
@@ -2173,8 +2172,10 @@
             if (waitingInput) waitingInput.addEventListener('input', updateCreatePreview);
             updateCreatePreview();
         });
-        function perbaruiPresetOtomatis() {
-            const tipe = document.getElementById('eventType').value;
+                function perbaruiPresetOtomatis() {
+            const checkedType = document.querySelector('input[name="createEventType"]:checked');
+            const tipeRaw = checkedType ? checkedType.value : 'Wedding';
+            const tipe = wallpaperDatabase[tipeRaw] ? tipeRaw : 'Event';
             const orientasi = document.querySelector('input[name="wallpaperOrientation"]:checked').value;
             const container = document.getElementById('presetWallpaperContainer');
             
@@ -2198,13 +2199,20 @@
             });
         }
 
-        function pilihPresetWallpaper(url, element) {
+                function pilihPresetWallpaper(url, element) {
             selectedWallpaperUrl = url;
+            const presetInput = document.getElementById('selectedPresetBg');
+            if (presetInput) presetInput.value = '';
+            document.querySelectorAll('#defaultBgPresets button').forEach(b => {
+                b.style.borderColor = 'transparent';
+                b.style.boxShadow = 'none';
+            });
             document.querySelectorAll('.preset-card').forEach(card => card.classList.remove('selected'));
             element.classList.add('selected');
             
             const screen = document.getElementById('phoneScreen');
             if(screen) screen.style.backgroundImage = `url('${url}')`;
+            updateCreatePreview();
             
             const fileNameEl = document.getElementById('fileName');
             if(fileNameEl) fileNameEl.innerText = currentLang === 'en' ? "✏️ Or Upload File from Gallery" : "✏️ Atau Unggah File dari Galeri";
@@ -2218,12 +2226,19 @@
                 document.querySelectorAll('.preset-card').forEach(card => card.classList.remove('selected'));
                 
                 const reader = new FileReader();
-                reader.onload = function(e) {
+                                reader.onload = function(e) {
                     selectedWallpaperUrl = e.target.result;
+                    const presetInput = document.getElementById('selectedPresetBg');
+                    if (presetInput) presetInput.value = '';
+                    document.querySelectorAll('#defaultBgPresets button').forEach(b => {
+                        b.style.borderColor = 'transparent';
+                        b.style.boxShadow = 'none';
+                    });
                     const screen = document.getElementById('phoneScreen');
                     if(screen) {
                         screen.style.backgroundImage = `url('${e.target.result}')`;
                     }
+                    updateCreatePreview();
                 }
                 reader.readAsDataURL(file);
             }
