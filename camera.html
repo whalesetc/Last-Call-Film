@@ -1290,8 +1290,28 @@
                 isUnlimitedPhotoLimit = rawLimit === 'unlimited' || Number(rawLimit) === 9999;
                 totalPhotoLimit = isUnlimitedPhotoLimit ? 9999 : (parseInt(rawLimit, 10) || 36);
 
-                if (currentEventData.wallpaperUrl) {
-                    document.getElementById('bgWallpaper').style.backgroundImage = `url('${currentEventData.wallpaperUrl}')`;
+                                const bgEl = document.getElementById('bgWallpaper');
+                const overlayEl = document.querySelector('.camera-overlay');
+
+                if (currentEventData.bgPreset) {
+                    bgEl.style.backgroundImage = currentEventData.bgPreset;
+                    bgEl.style.filter = 'none';
+                    bgEl.style.webkitFilter = 'none';
+                    bgEl.style.transform = 'scale(1)';
+                    if (overlayEl) overlayEl.style.background = 'rgba(243, 236, 224, 0.12)';
+                } else if (currentEventData.wallpaperUrl) {
+                    bgEl.style.backgroundImage = `url('${currentEventData.wallpaperUrl}')`;
+                    if (currentEventData.wallpaperBlur === 'normal') {
+                        bgEl.style.filter = 'none';
+                        bgEl.style.webkitFilter = 'none';
+                        bgEl.style.transform = 'scale(1)';
+                        if (overlayEl) overlayEl.style.background = 'rgba(243, 236, 224, 0.28)';
+                    } else {
+                        bgEl.style.filter = 'blur(12px)';
+                        bgEl.style.webkitFilter = 'blur(12px)';
+                        bgEl.style.transform = 'scale(1.1)';
+                        if (overlayEl) overlayEl.style.background = 'rgba(243, 236, 224, 0.84)';
+                    }
                 }
 
                 const domainClean = window.location.href.split('?')[0].replace('camera.html', '');
