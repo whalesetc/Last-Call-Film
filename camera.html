@@ -237,6 +237,7 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            min-width: 0;
         }
         .album-overlay-close {
             background: var(--accent);
@@ -259,6 +260,9 @@
             touch-action: pan-y;
             padding: 14px 14px calc(env(safe-area-inset-bottom, 12px) + 24px);
         }
+        .album-overlay-modal.selecting-mode .album-overlay-body {
+            padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 86px);
+        }
         .album-overlay-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -278,6 +282,11 @@
             border-radius: 12px;
             overflow: hidden;
             box-shadow: 0 4px 14px rgba(43, 35, 29, 0.08);
+            position: relative;
+            cursor: pointer;
+        }
+        .ov-photo-card.ov-pending {
+            cursor: default;
         }
         .ov-photo-wrap {
             width: 100%;
@@ -286,7 +295,7 @@
             position: relative;
             overflow: hidden;
         }
-        .ov-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .ov-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.15s ease; }
         .ov-badge {
             position: absolute;
             bottom: 8px;
@@ -318,6 +327,104 @@
             color: var(--text-muted);
             flex-shrink: 0;
         }
+
+        /* === Mode Pilih & Download + Lightbox === */
+        .ov-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .ov-btn {
+            background: #FAF6EE;
+            color: #2B231D;
+            border: 1px solid rgba(92, 71, 56, 0.28);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .ov-btn.active, .ov-btn-primary {
+            background: #5C4738;
+            color: #FAF6EE;
+            border-color: #5C4738;
+        }
+        .ov-btn-primary:hover { background: #463529; }
+
+        .ov-check-badge {
+            display: none;
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(250, 246, 238, 0.92);
+            border: 2px solid #5C4738;
+            color: transparent;
+            font-size: 0.75rem;
+            font-weight: 700;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+        }
+        .selecting .ov-check-badge { display: flex; }
+        .ov-photo-card.selected .ov-check-badge {
+            background: #5C4738;
+            color: #FAF6EE;
+        }
+        .ov-photo-card.selected img { opacity: 0.72; }
+
+        #ovSelectBar {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #FAF6EE;
+            border-top: 1px solid rgba(92, 71, 56, 0.25);
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 10002;
+            box-shadow: 0 -6px 20px rgba(43, 35, 29, 0.12);
+        }
+        #ovSelectBar.show { display: flex; }
+
+        #ovLightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 23, 20, 0.95);
+            z-index: 10010;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        #ovLightbox.show { display: flex; }
+        #ovLightbox img {
+            max-width: 100%;
+            max-height: 74vh;
+            object-fit: contain;
+            border-radius: 10px;
+        }
+        .ov-lb-top {
+            position: absolute;
+            top: calc(env(safe-area-inset-top, 10px) + 12px);
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: #FAF6EE;
+        }
+        .ov-lb-bottom {
+            margin-top: 16px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
     </style>
 </head>
 <body>
@@ -344,7 +451,7 @@
             
             <div class="countdown-status-label" id="lblCountdownStatus">KAMERA AKAN TERBUKA DALAM:</div>
             
-                        <div class="countdown-boxes" id="countdownTimerGroup">
+            <div class="countdown-boxes" id="countdownTimerGroup">
                 <div class="c-box" id="boxDaysWrap" style="display: none;"><div class="c-val" id="boxDays">00</div><div class="c-lbl" data-i18n="daysLbl">Hari</div></div>
                 <div class="c-box"><div class="c-val" id="boxHours">00</div><div class="c-lbl" data-i18n="hoursLbl">Jam</div></div>
                 <div class="c-box"><div class="c-val" id="boxMinutes">00</div><div class="c-lbl" data-i18n="minsLbl">Menit</div></div>
@@ -411,18 +518,44 @@
     <div class="album-overlay-modal" id="albumOverlayModal">
         <div class="album-overlay-header">
             <div class="album-overlay-title font-serif" id="overlayEventTitle">Album Foto</div>
-            <button type="button" class="album-overlay-close" onclick="tutupAlbumOverlay()" id="btnCloseOverlay">← Kamera</button>
+            <div class="ov-actions">
+                <button type="button" id="ovSelectModeBtn" class="ov-btn" onclick="ovToggleSelectMode()">Pilih</button>
+                <button type="button" class="album-overlay-close" onclick="tutupAlbumOverlay()" id="btnCloseOverlay">← Kamera</button>
+            </div>
         </div>
         <div class="album-overlay-body" id="albumOverlayBody">
             <div class="album-overlay-grid" id="albumOverlayGrid"></div>
         </div>
     </div>
 
+    <!-- Bar Aksi Mode Pilih -->
+    <div id="ovSelectBar">
+        <span id="ovSelectedCount" style="font-size: 0.85rem; font-weight: 600; color: #2B231D;">0 dipilih</span>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" id="ovSelectAllBtn" class="ov-btn" onclick="ovToggleSelectAll()">Pilih Semua</button>
+            <button type="button" id="ovDownloadSelectedBtn" class="ov-btn ov-btn-primary" onclick="ovDownloadSelected()">Download</button>
+        </div>
+    </div>
+
+    <!-- Lightbox Preview Foto -->
+    <div id="ovLightbox" onclick="if(event.target === this) ovCloseLightbox()">
+        <div class="ov-lb-top">
+            <span id="ovLbMeta" style="font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></span>
+            <button type="button" id="ovLbCloseBtn" class="ov-btn" onclick="ovCloseLightbox()">✕ Tutup</button>
+        </div>
+        <img id="ovLbImg" src="" alt="Preview Foto">
+        <div class="ov-lb-bottom">
+            <button type="button" class="ov-btn" onclick="ovPrevPhoto()" aria-label="Foto sebelumnya">‹</button>
+            <button type="button" id="ovLbDownloadBtn" class="ov-btn ov-btn-primary" onclick="ovDownloadCurrent()">↓ Download Foto</button>
+            <button type="button" class="ov-btn" onclick="ovNextPhoto()" aria-label="Foto berikutnya">›</button>
+        </div>
+    </div>
+
     <script src="upload-queue.js"></script>
     <script>
         if (window.location.hostname.startsWith('www.')) {
-    window.location.replace(window.location.href.replace('://www.', '://'));
-}
+            window.location.replace(window.location.href.replace('://www.', '://'));
+        }
         const firebaseConfig = {
             apiKey: "AIzaSyAkU02LCtMx-KAhsjLPmSsR0ZEs-jVlyHI",
             authDomain: "the-last-call-film.firebaseapp.com",
@@ -537,7 +670,8 @@
 
         let currentEventData = null;
         let guestName = (getStorageItem(`tlc_guest_name_${storageScope}`) || '').trim();
-                function buatDeviceFingerprint() {
+
+        function buatDeviceFingerprint() {
             try {
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
@@ -585,7 +719,7 @@
         let useHardwareZoom = false;
         let minHardwareZoom = 1.0;
         let maxHardwareZoom = 3.0;
-                let isUnlimitedPhotoLimit = false;
+        let isUnlimitedPhotoLimit = false;
         let totalPhotoLimit = 0;
         let deviceRemainingQuota = 0;
         let isDeviceQuotaFull = false;
@@ -599,7 +733,7 @@
 
         let currentLang = 'id';
         const translations = {
-                        id: {
+            id: {
                 daysLbl: "Hari",
                 hoursLbl: "Jam",
                 minsLbl: "Menit",
@@ -618,9 +752,17 @@
                 backToCamera: "← Kamera",
                 uploadingBadge: "Mengupload...",
                 savingLabel: "Menyimpan",
-                emptyAlbum: "Belum ada foto di album ini."
+                emptyAlbum: "Belum ada foto di album ini.",
+                selectBtn: "Pilih",
+                cancelBtn: "Batal",
+                selectAllBtn: "Pilih Semua",
+                unselectAllBtn: "Hapus Pilihan",
+                downloadBtn: "Download",
+                downloadPhotoBtn: "↓ Download Foto",
+                closeBtn: "✕ Tutup",
+                selectedSuffix: "dipilih"
             },
-                        en: {
+            en: {
                 daysLbl: "Days",
                 hoursLbl: "Hours",
                 minsLbl: "Mins",
@@ -639,7 +781,15 @@
                 backToCamera: "← Camera",
                 uploadingBadge: "Uploading...",
                 savingLabel: "Saving",
-                emptyAlbum: "No photos in this album yet."
+                emptyAlbum: "No photos in this album yet.",
+                selectBtn: "Select",
+                cancelBtn: "Cancel",
+                selectAllBtn: "Select All",
+                unselectAllBtn: "Clear All",
+                downloadBtn: "Download",
+                downloadPhotoBtn: "↓ Download Photo",
+                closeBtn: "✕ Close",
+                selectedSuffix: "selected"
             }
         };
 
@@ -860,6 +1010,8 @@
             const closeBtn = document.getElementById('btnCloseOverlay');
             if (closeBtn) closeBtn.innerText = translations[lang].backToCamera;
 
+            ovSyncTranslations();
+
             if (isDeviceQuotaFull) {
                 setQuotaFullState(true);
             } else if (currentEventData) {
@@ -872,7 +1024,7 @@
             setStorageItem(`tlc_device_quota_${storageScope}`, String(deviceRemainingQuota));
         }
 
-                async function muatKuotaPerangkat(limitBawaan) {
+        async function muatKuotaPerangkat(limitBawaan) {
             if (isDeviceQuotaFull) {
                 deviceRemainingQuota = 0;
                 isQuotaLoaded = true;
@@ -886,7 +1038,6 @@
                 return;
             }
 
-            // 1. Siapkan nilai awal dari lokal (masih terkunci sampai cek Firestore selesai)
             const quotaKey = `tlc_device_quota_${storageScope}`;
             const savedQuota = getStorageItem(quotaKey);
             if (savedQuota === null || savedQuota === '' || Number.isNaN(parseInt(savedQuota, 10))) {
@@ -895,7 +1046,6 @@
                 deviceRemainingQuota = Math.max(0, Math.min(limitBawaan, parseInt(savedQuota, 10)));
             }
 
-            // 2. Sinkronkan dengan jumlah foto asli perangkat ini di Firestore + antrean MCQueue
             try {
                 let uploadedCount = 0;
                 if (eventId && deviceId) {
@@ -915,7 +1065,6 @@
                 const totalUsed = uploadedCount + queuedCount;
                 const serverRemaining = Math.max(0, limitBawaan - totalUsed);
 
-                // Ambil angka paling kecil (paling aman, tidak bisa di-reset)
                 deviceRemainingQuota = Math.min(deviceRemainingQuota, serverRemaining);
                 simpanKuotaLokal();
             } catch (err) {
@@ -926,7 +1075,7 @@
             }
         }
 
-                function perbaruiTampilanKuota() {
+        function perbaruiTampilanKuota() {
             const badge = document.getElementById('quotaBadgeText');
             const shutterBtn = document.getElementById('btnShutter');
 
@@ -1176,16 +1325,16 @@
                 sinkronkanAntreanLokalKamera();
 
                 if (!guestName && quotaCheck.alreadyRegistered && quotaCheck.guestData && quotaCheck.guestData.name) {
-    guestName = quotaCheck.guestData.name;
-    setStorageItem(`tlc_guest_name_${storageScope}`, guestName);
-}
+                    guestName = quotaCheck.guestData.name;
+                    setStorageItem(`tlc_guest_name_${storageScope}`, guestName);
+                }
 
-if (!guestName) {
-    document.getElementById('guestNameModal').style.display = 'flex';
-} else {
-    document.getElementById('guestNameModal').style.display = 'none';
-    await catatKehadiranTamu(guestName);
-}
+                if (!guestName) {
+                    document.getElementById('guestNameModal').style.display = 'flex';
+                } else {
+                    document.getElementById('guestNameModal').style.display = 'none';
+                    await catatKehadiranTamu(guestName);
+                }
 
             } catch (err) {
                 console.error(err);
@@ -1345,7 +1494,7 @@ if (!guestName) {
                     ? translations[currentLang].quotaFullMsg
                     : translations[currentLang].readyShoot;
 
-                                const hari = Math.floor(selisih / (1000 * 60 * 60 * 24));
+                const hari = Math.floor(selisih / (1000 * 60 * 60 * 24));
                 const jam = Math.floor((selisih % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
                 const menit = Math.floor((selisih % (1000 * 60 * 60)) / (1000 * 60));
                 const detik = Math.floor((selisih % (1000 * 60)) / 1000);
@@ -1469,7 +1618,6 @@ if (!guestName) {
                 consumesQuota: consumesQuota
             };
 
-            // 1. Simpan dulu ke IndexedDB lokal (MCQueue) sebagai jaring pengaman
             let queuedItem = null;
             try {
                 const blob = await dataUrlKeBlob(dataUrl);
@@ -1498,7 +1646,6 @@ if (!guestName) {
                     updateSyncStatus(currentLang === 'en' ? "Saving photo..." : "Menyimpan foto...");
                     await writePhotoDocToFirestore(payloadItem);
 
-                    // 2. Setelah sukses masuk Firestore, hapus dari antrean lokal
                     if (queuedItem) await MCQueue.remove(queuedItem.id);
 
                     updateSyncStatus('');
@@ -1604,6 +1751,168 @@ if (!guestName) {
             container.prepend(img);
         }
 
+        // === Mode Pilih & Download + Lightbox State ===
+        let ovPhotos = [];
+        let ovSelectMode = false;
+        let ovSelected = new Set();
+        let ovCurrentIndex = 0;
+
+        function ovSyncTranslations() {
+            const t = translations[currentLang];
+            const modeBtn = document.getElementById('ovSelectModeBtn');
+            const selectAllBtn = document.getElementById('ovSelectAllBtn');
+            const downloadSelectedBtn = document.getElementById('ovDownloadSelectedBtn');
+            const lbCloseBtn = document.getElementById('ovLbCloseBtn');
+            const lbDownloadBtn = document.getElementById('ovLbDownloadBtn');
+
+            if (modeBtn) modeBtn.innerText = ovSelectMode ? t.cancelBtn : t.selectBtn;
+            if (selectAllBtn) {
+                const allSelected = ovPhotos.length > 0 && ovSelected.size === ovPhotos.length;
+                selectAllBtn.innerText = allSelected ? t.unselectAllBtn : t.selectAllBtn;
+            }
+            if (downloadSelectedBtn) downloadSelectedBtn.innerText = t.downloadBtn;
+            if (lbCloseBtn) lbCloseBtn.innerText = t.closeBtn;
+            if (lbDownloadBtn) lbDownloadBtn.innerText = t.downloadPhotoBtn;
+            ovUpdateSelectedCount();
+        }
+
+        function ovResetSelectMode() {
+            ovSelectMode = false;
+            ovSelected.clear();
+            const modal = document.getElementById('albumOverlayModal');
+            const btn = document.getElementById('ovSelectModeBtn');
+            const bar = document.getElementById('ovSelectBar');
+            const grid = document.getElementById('albumOverlayGrid');
+
+            if (modal) modal.classList.remove('selecting-mode');
+            if (btn) {
+                btn.classList.remove('active');
+                btn.innerText = translations[currentLang].selectBtn;
+            }
+            if (bar) bar.classList.remove('show');
+            if (grid) {
+                grid.classList.remove('selecting');
+                grid.querySelectorAll('.ov-photo-card').forEach(el => el.classList.remove('selected'));
+            }
+            ovUpdateSelectedCount();
+        }
+
+        function ovToggleSelectMode() {
+            if (!ovSelectMode && ovPhotos.length === 0) return;
+            ovSelectMode = !ovSelectMode;
+            ovSelected.clear();
+
+            const modal = document.getElementById('albumOverlayModal');
+            const btn = document.getElementById('ovSelectModeBtn');
+            const bar = document.getElementById('ovSelectBar');
+            const grid = document.getElementById('albumOverlayGrid');
+
+            if (modal) modal.classList.toggle('selecting-mode', ovSelectMode);
+            if (btn) {
+                btn.classList.toggle('active', ovSelectMode);
+                btn.innerText = ovSelectMode ? translations[currentLang].cancelBtn : translations[currentLang].selectBtn;
+            }
+            if (bar) bar.classList.toggle('show', ovSelectMode);
+            if (grid) {
+                grid.classList.toggle('selecting', ovSelectMode);
+                grid.querySelectorAll('.ov-photo-card').forEach(el => el.classList.remove('selected'));
+            }
+            ovSyncTranslations();
+        }
+
+        function ovHandlePhotoClick(index, cardEl) {
+            if (ovSelectMode) {
+                if (ovSelected.has(index)) {
+                    ovSelected.delete(index);
+                    cardEl.classList.remove('selected');
+                } else {
+                    ovSelected.add(index);
+                    cardEl.classList.add('selected');
+                }
+                ovSyncTranslations();
+            } else {
+                ovOpenLightbox(index);
+            }
+        }
+
+        function ovUpdateSelectedCount() {
+            const el = document.getElementById('ovSelectedCount');
+            if (el) el.innerText = `${ovSelected.size} ${translations[currentLang].selectedSuffix}`;
+        }
+
+        function ovToggleSelectAll() {
+            const grid = document.getElementById('albumOverlayGrid');
+            const allSelected = ovPhotos.length > 0 && ovSelected.size === ovPhotos.length;
+            ovSelected.clear();
+            if (!allSelected) ovPhotos.forEach((_, i) => ovSelected.add(i));
+
+            if (grid) {
+                grid.querySelectorAll('.ov-photo-card[data-photo-idx]').forEach((card) => {
+                    const idx = parseInt(card.getAttribute('data-photo-idx'), 10);
+                    card.classList.toggle('selected', ovSelected.has(idx));
+                });
+            }
+            ovSyncTranslations();
+        }
+
+        function ovOpenLightbox(index) {
+            const item = ovPhotos[index];
+            if (!item) return;
+            ovCurrentIndex = index;
+            document.getElementById('ovLbImg').src = item.url;
+            document.getElementById('ovLbMeta').innerText = `${item.name || 'Tamu'} • ${item.time || ''}`;
+            document.getElementById('ovLightbox').classList.add('show');
+        }
+
+        function ovCloseLightbox() {
+            document.getElementById('ovLightbox').classList.remove('show');
+        }
+
+        function ovPrevPhoto() {
+            if (!ovPhotos.length) return;
+            ovOpenLightbox((ovCurrentIndex - 1 + ovPhotos.length) % ovPhotos.length);
+        }
+
+        function ovNextPhoto() {
+            if (!ovPhotos.length) return;
+            ovOpenLightbox((ovCurrentIndex + 1) % ovPhotos.length);
+        }
+
+        async function ovDownloadOne(url, filename) {
+            try {
+                const res = await fetch(url);
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+            } catch (e) {
+                window.open(url, '_blank');
+            }
+        }
+
+        function ovDownloadCurrent() {
+            const item = ovPhotos[ovCurrentIndex];
+            if (item) ovDownloadOne(item.url, `memoircam-${ovCurrentIndex + 1}.jpg`);
+        }
+
+        async function ovDownloadSelected() {
+            if (ovSelected.size === 0) return;
+            const indices = Array.from(ovSelected).sort((a, b) => a - b);
+            for (const idx of indices) {
+                const item = ovPhotos[idx];
+                if (item) {
+                    await ovDownloadOne(item.url, `memoircam-${idx + 1}.jpg`);
+                    await new Promise(r => setTimeout(r, 350));
+                }
+            }
+            ovResetSelectMode();
+        }
+
         function bukaAlbumOverlay() {
             const modal = document.getElementById('albumOverlayModal');
             const title = document.getElementById('overlayEventTitle');
@@ -1611,6 +1920,8 @@ if (!guestName) {
             const closeBtn = document.getElementById('btnCloseOverlay');
             if (!modal || !grid || !eventId) return;
 
+            ovResetSelectMode();
+            ovSyncTranslations();
             title.innerText = currentEventData ? `Album • ${currentEventData.eventName}` : 'Album Foto';
             if (closeBtn) closeBtn.innerText = translations[currentLang].backToCamera;
             modal.classList.add('show');
@@ -1637,7 +1948,6 @@ if (!guestName) {
                         serverPhotos.push(p);
                     });
 
-                    // Ambil juga foto yang masih dalam antrean upload lokal (MCQueue)
                     let pending = [];
                     if (typeof MCQueue !== 'undefined') {
                         try {
@@ -1650,12 +1960,13 @@ if (!guestName) {
                     }
 
                     grid.innerHTML = '';
+                    ovPhotos = [];
 
                     pending.forEach(item => {
                         const src = (item.meta && item.meta.dataUrl) || URL.createObjectURL(item.blob);
                         const name = (item.meta && item.meta.guestName) || guestName || 'Tamu';
                         grid.innerHTML += `
-                            <div class="ov-photo-card">
+                            <div class="ov-photo-card ov-pending">
                                 <div class="ov-photo-wrap">
                                     <img src="${src}" alt="Mengupload">
                                     <span class="ov-badge">${translations[currentLang].uploadingBadge}</span>
@@ -1674,13 +1985,19 @@ if (!guestName) {
                         const waktu = p.uploadedAt
                             ? new Date(p.uploadedAt.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                             : 'Baru saja';
+                        const idx = ovPhotos.length;
+                        const name = p.guestName || 'Tamu';
+                        ovPhotos.push({ id: p.id, url: src, name, time: waktu });
+
+                        const isSelected = ovSelectMode && ovSelected.has(idx);
                         grid.innerHTML += `
-                            <div class="ov-photo-card">
+                            <div class="ov-photo-card ${isSelected ? 'selected' : ''}" data-photo-idx="${idx}" onclick="ovHandlePhotoClick(${idx}, this)">
                                 <div class="ov-photo-wrap">
+                                    <span class="ov-check-badge">✓</span>
                                     <img src="${src}" alt="Foto Tamu" loading="lazy">
                                 </div>
                                 <div class="ov-photo-foot">
-                                    <span class="ov-guest-name">👤 ${p.guestName || 'Tamu'}</span>
+                                    <span class="ov-guest-name">👤 ${name}</span>
                                     <span class="ov-time">${waktu}</span>
                                 </div>
                             </div>
@@ -1690,10 +2007,13 @@ if (!guestName) {
                     if (pending.length === 0 && serverPhotos.length === 0) {
                         grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:36px 0;font-size:0.82rem;">${translations[currentLang].emptyAlbum}</div>`;
                     }
+                    ovSyncTranslations();
                 });
         }
 
         function tutupAlbumOverlay() {
+            ovCloseLightbox();
+            ovResetSelectMode();
             const modal = document.getElementById('albumOverlayModal');
             if (modal) modal.classList.remove('show');
             if (overlayUnsubscribe) {
