@@ -770,7 +770,34 @@
                     </label>
                 </div>
             </div>
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label style="font-size: 0.85rem;">Pilihan Background Default (Aesthetic)</label>
+                        <div id="defaultBgPresets" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px;">
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #FAF6EE 0%, #E7DCCB 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #FAF6EE 0%, #E7DCCB 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Cream</button>
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #F5E6E2 0%, #DFBEB6 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #F5E6E2 0%, #DFBEB6 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Rose</button>
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #63242C 0%, #3E1218 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #63242C 0%, #3E1218 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #FAF6EE;">Crimson</button>
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #E3EAE1 0%, #BAC7B6 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #E3EAE1 0%, #BAC7B6 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Sage</button>
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #5C4738 0%, #2B231D 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #5C4738 0%, #2B231D 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #FAF6EE;">Espresso</button>
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #F4ECE1 0%, #D9C4A4 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #F4ECE1 0%, #D9C4A4 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Champagne</button>
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #DDE2E5 0%, #AAB4BD 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #DDE2E5 0%, #AAB4BD 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Slate</button>
+                            <button type="button" onclick="pilihPresetBg('linear-gradient(160deg, #2D2926 0%, #141210 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #2D2926 0%, #141210 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #FAF6EE;">Noir</button>
+                        </div>
+                        <input type="hidden" id="selectedPresetBg" value="">
+                    </div>
 
+                    <div class="form-group" style="margin-top: 12px;">
+                        <label style="font-size: 0.85rem;">Efek Background Countdown (untuk Wallpaper Foto)</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
+                            <label class="radio-card" style="padding: 8px; justify-content: center; cursor: pointer;">
+                                <input type="radio" name="wallpaperBlur" value="blur" checked onchange="ubahEfekWallpaper('blur')">
+                                <strong>Blur</strong>
+                            </label>
+                            <label class="radio-card" style="padding: 8px; justify-content: center; cursor: pointer;">
+                                <input type="radio" name="wallpaperBlur" value="normal" onchange="ubahEfekWallpaper('normal')">
+                                <strong>Normal</strong>
+                            </label>
+                        </div>
+                    </div>
             <div class="form-group">
                 <label data-i18n="defaultFilterLabel">Filter Kamera Default Acara</label>
                 <div class="filter-scroll-container" id="filterPresetContainer"></div>
@@ -2067,8 +2094,47 @@
                 inputEl.style.cursor = 'text';
                 inputEl.style.background = '#FFFDF9';
             }
-            if (waitingEl) {
+                        if (waitingEl) {
                 waitingEl.value = cfg.waiting;
+            }
+        }
+
+        function pilihPresetBg(gradientCss, btnEl) {
+            document.getElementById('selectedPresetBg').value = gradientCss;
+
+            document.querySelectorAll('#defaultBgPresets button').forEach(b => {
+                b.style.borderColor = 'transparent';
+                b.style.boxShadow = 'none';
+            });
+            if (btnEl) {
+                btnEl.style.borderColor = '#5C4738';
+                btnEl.style.boxShadow = '0 0 0 2px rgba(92, 71, 56, 0.25)';
+            }
+
+            const wpInput = document.getElementById('wallpaperUrl');
+            if (wpInput) wpInput.value = '';
+
+            const previewBg = document.getElementById('previewPhoneBg') || document.getElementById('editPreviewPhoneBg');
+            if (previewBg) {
+                previewBg.style.backgroundImage = gradientCss;
+                previewBg.style.filter = 'none';
+                previewBg.style.webkitFilter = 'none';
+                previewBg.style.transform = 'scale(1)';
+            }
+        }
+
+        function ubahEfekWallpaper(mode) {
+            const previewBg = document.getElementById('previewPhoneBg') || document.getElementById('editPreviewPhoneBg');
+            if (!previewBg) return;
+
+            if (mode === 'normal') {
+                previewBg.style.filter = 'none';
+                previewBg.style.webkitFilter = 'none';
+                previewBg.style.transform = 'scale(1)';
+            } else {
+                previewBg.style.filter = 'blur(12px)';
+                previewBg.style.webkitFilter = 'blur(12px)';
+                previewBg.style.transform = 'scale(1.1)';
             }
         }
         function perbaruiPresetOtomatis() {
@@ -2275,7 +2341,12 @@
             typeRadios.forEach(r => {
                 r.checked = (savedType !== '' && r.value === savedType);
             });
-            ubahJenisAcaraEdit(true);
+                        ubahJenisAcaraEdit(true);
+
+            const savedBlur = event.wallpaperBlur || 'blur';
+            const blurRadio = document.querySelector(`input[name="wallpaperBlur"][value="${savedBlur}"]`);
+            if (blurRadio) blurRadio.checked = true;
+            ubahEfekWallpaper(savedBlur);
 
             document.getElementById('editEventName').value = event.eventName || "";
             document.getElementById('editWaitingText').value = event.waitingText || "The Wedding Of";
@@ -2890,7 +2961,9 @@
                 const docRef = await db.collection("events").add({
                     ownerId: currentUser.uid,
                     ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
-                    eventType: document.querySelector('input[name="createEventType"]:checked')?.value || 'Wedding',
+                                    eventType: document.querySelector('input[name="createEventType"]:checked')?.value || 'Wedding',
+                bgPreset: document.getElementById('selectedPresetBg')?.value || '',
+                wallpaperBlur: document.querySelector('input[name="wallpaperBlur"]:checked')?.value || 'blur',
                     eventName: eventName,
                     waitingText: document.getElementById('waitingText').value,
                     date: chosenDate,
@@ -2954,9 +3027,11 @@
             const limitUpgradePrice = getPhotoLimitPrice(selectedEditLimit);
             const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > currentStoredLimit;
 
-                                                let updateData = {
+                                                            let updateData = {
                 eventType: document.querySelector('input[name="editEventType"]:checked')?.value || 'Wedding',
                 eventName: document.getElementById('editEventName').value.trim(),
+                bgPreset: document.getElementById('selectedPresetBg')?.value || '',
+                wallpaperBlur: document.querySelector('input[name="wallpaperBlur"]:checked')?.value || 'blur',
                 ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                 startTime: document.getElementById('editStartTime').value,
                 endTime: document.getElementById('editEndTime').value,
