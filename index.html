@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>memoircam • Buat Acara</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -458,10 +458,11 @@
             color: var(--accent);
             font-weight: 700;
         }
-        .admin-panel { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 40px; }
-        @media(min-width: 768px) { .admin-panel { grid-template-columns: 380px 1fr; } }
+                .admin-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 40px; width: 100%; max-width: 100%; }
+        .admin-panel > div { min-width: 0; max-width: 100%; }
+        @media(min-width: 768px) { .admin-panel { grid-template-columns: 340px minmax(0, 1fr); } }
         
-        .dash-card { background: var(--card-bg); border: 1px solid var(--border-color); padding: 20px; border-radius: 16px; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(43, 35, 29, 0.06); }
+        .dash-card { background: var(--card-bg); border: 1px solid var(--border-color); padding: 20px; border-radius: 16px; display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(43, 35, 29, 0.06); min-width: 0; max-width: 100%; overflow: hidden; }
         .dash-card h3 { color: var(--text-light); font-size: 1.1rem; margin-bottom: 10px; font-family: 'Playfair Display', serif;}
         
         .countdown-dashboard-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 15px; margin-bottom: 25px; text-align: center; }
