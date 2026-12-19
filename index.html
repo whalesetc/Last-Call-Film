@@ -917,7 +917,7 @@
                             <small style="display: block; margin-top: 5px; font-size: 0.75rem; color: var(--text-muted);">Tanggal tidak dapat diubah. Hapus acara jika ingin mengganti tanggal.</small>
                         </div>
 
-                                                                        <div class="form-group" style="margin-bottom: 15px;">
+                                                                                                <div class="form-group" style="margin-bottom: 15px;">
                             <label style="font-size: 0.85rem;">Jenis Acara</label>
                             <div class="radio-group" id="editEventTypeGroup">
                                 <label class="radio-card" style="padding: 8px;"><input type="radio" name="editEventType" value="Wedding" onchange="ubahJenisAcaraEdit()"><strong>Pernikahan</strong></label>
@@ -1992,7 +1992,45 @@
             if (manageTitleDisplay && eventNameInput) manageTitleDisplay.innerText = eventNameInput;
             if (waitingDisplay) waitingDisplay.innerHTML = waitingTextInput || "THE WEDDING OF";
         }
+        function ubahJenisAcaraEdit(isInitialLoad = false) {
+            const checkedRadio = document.querySelector('input[name="editEventType"]:checked');
+            const labelEl = document.getElementById('editEventNameLabel');
+            const inputEl = document.getElementById('editEventName');
+            const waitingEl = document.getElementById('editWaitingText');
 
+            if (!checkedRadio) {
+                if (labelEl) labelEl.innerText = 'Pilih jenis acara terlebih dahulu';
+                if (inputEl) {
+                    inputEl.placeholder = 'Pilih jenis acara di atas...';
+                    inputEl.disabled = true;
+                    inputEl.style.opacity = '0.6';
+                    inputEl.style.cursor = 'not-allowed';
+                    inputEl.style.background = '#EFE7D8';
+                }
+                return;
+            }
+
+            const config = {
+                Wedding:  { label: 'Nama Mempelai', placeholder: 'Contoh: Romeo & Juliet',  waiting: 'The Wedding Of' },
+                Birthday: { label: 'Nama',          placeholder: 'Contoh: Budi',            waiting: 'The Birthday Celebration Of' },
+                Event:    { label: 'Nama Event',    placeholder: 'Contoh: Gathering Tim',   waiting: 'Special Event' },
+                Other:    { label: 'Nama Acara',    placeholder: 'Contoh: Arisan Keluarga', waiting: 'Moment Of' }
+            };
+
+            const cfg = config[checkedRadio.value] || config.Wedding;
+            if (labelEl) labelEl.innerText = cfg.label;
+            if (inputEl) {
+                inputEl.placeholder = cfg.placeholder;
+                inputEl.disabled = false;
+                inputEl.style.opacity = '1';
+                inputEl.style.cursor = 'text';
+                inputEl.style.background = '#FFFDF9';
+            }
+            if (!isInitialLoad && waitingEl) {
+                waitingEl.value = cfg.waiting;
+                updateEditEventPreview();
+            }
+        }
         function perbaruiPresetOtomatis() {
             const tipe = document.getElementById('eventType').value;
             const orientasi = document.querySelector('input[name="wallpaperOrientation"]:checked').value;
@@ -2192,7 +2230,14 @@
             initEditPhotoLimitPaymentTrigger();
             document.getElementById('editStartTime').value = event.startTime || "00:00";
             document.getElementById('editEndTime').value = event.endTime || "23:59";
-                        document.getElementById('editEventName').value = event.eventName || "";
+                                    const savedType = event.eventType || '';
+            const typeRadios = document.querySelectorAll('input[name="editEventType"]');
+            typeRadios.forEach(r => {
+                r.checked = (savedType !== '' && r.value === savedType);
+            });
+            ubahJenisAcaraEdit(true);
+
+            document.getElementById('editEventName').value = event.eventName || "";
             document.getElementById('editWaitingText').value = event.waitingText || "The Wedding Of";
             
             const editTitleDisplay = document.getElementById('editPreviewEventTitle');
@@ -2869,7 +2914,8 @@
             const limitUpgradePrice = getPhotoLimitPrice(selectedEditLimit);
             const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > currentStoredLimit;
 
-                                    let updateData = {
+                                                let updateData = {
+                eventType: document.querySelector('input[name="editEventType"]:checked')?.value || 'Wedding',
                 eventName: document.getElementById('editEventName').value.trim(),
                 ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                 startTime: document.getElementById('editStartTime').value,
