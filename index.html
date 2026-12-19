@@ -917,6 +917,11 @@
                             <small style="display: block; margin-top: 5px; font-size: 0.75rem; color: var(--text-muted);">Tanggal tidak dapat diubah. Hapus acara jika ingin mengganti tanggal.</small>
                         </div>
 
+                                                <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="font-size: 0.85rem;">Nama Acara / Mempelai</label>
+                            <input type="text" id="editEventName" class="form-control" style="padding: 10px;" oninput="updateEditEventPreview()" required>
+                        </div>
+
                         <div class="form-group" style="margin-bottom: 15px;">
                             <label style="font-size: 0.85rem;" data-i18n="waitingTextLabel">Teks Sambutan Aesthetic</label>
                             <input type="text" id="editWaitingText" class="form-control" style="padding: 10px;" oninput="updateEditEventPreview()" required>
@@ -1966,9 +1971,15 @@
             if (waitingDisplay) waitingDisplay.innerHTML = waitingTextInput || "THE WEDDING OF";
         }
 
-        function updateEditEventPreview() {
+                function updateEditEventPreview() {
+            const eventNameInput = document.getElementById('editEventName')?.value || "";
             const waitingTextInput = document.getElementById('editWaitingText').value;
+            const titleDisplay = document.getElementById('editPreviewEventTitle');
+            const manageTitleDisplay = document.getElementById('manageEventTitle');
             const waitingDisplay = document.getElementById('editPreviewWaitingText');
+
+            if (titleDisplay) titleDisplay.innerText = eventNameInput || "Acara";
+            if (manageTitleDisplay && eventNameInput) manageTitleDisplay.innerText = eventNameInput;
             if (waitingDisplay) waitingDisplay.innerHTML = waitingTextInput || "THE WEDDING OF";
         }
 
@@ -2171,6 +2182,7 @@
             initEditPhotoLimitPaymentTrigger();
             document.getElementById('editStartTime').value = event.startTime || "00:00";
             document.getElementById('editEndTime').value = event.endTime || "23:59";
+                        document.getElementById('editEventName').value = event.eventName || "";
             document.getElementById('editWaitingText').value = event.waitingText || "The Wedding Of";
             
             const editTitleDisplay = document.getElementById('editPreviewEventTitle');
@@ -2847,7 +2859,8 @@
             const limitUpgradePrice = getPhotoLimitPrice(selectedEditLimit);
             const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > currentStoredLimit;
 
-                        let updateData = {
+                                    let updateData = {
+                eventName: document.getElementById('editEventName').value.trim(),
                 ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                 startTime: document.getElementById('editStartTime').value,
                 endTime: document.getElementById('editEndTime').value,
