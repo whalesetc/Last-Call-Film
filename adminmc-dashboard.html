@@ -447,9 +447,24 @@
             { label: "", filterClass: "filter-ultramax", url: "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=400&q=80" }
         ];
 
-        let allEvents = [];
+                let allEvents = [];
         let manualMembers = [];
+        let membersById = {};
         let listenersInitialized = false;
+
+        function getOwnerDisplay(e) {
+            const m = membersById[e.ownerId] || {};
+            const email = e.ownerEmail || e.userEmail || m.email || '-';
+            const name = e.ownerName || m.name || '';
+            return { email, name };
+        }
+
+        function getTimestampMs(ts) {
+            if (!ts) return 0;
+            if (typeof ts.toMillis === 'function') return ts.toMillis();
+            if (typeof ts === 'number') return ts;
+            return 0;
+        }
         let landingPolaroidsDraft = JSON.parse(JSON.stringify(DEFAULT_LANDING_POLAROIDS));
         let landingGalleryDraft = JSON.parse(JSON.stringify(DEFAULT_LANDING_GALLERY));
 
@@ -688,6 +703,9 @@
                     }
                 });
 
+                                // Urutkan agar pesanan/acara terbaru selalu di paling atas
+                allEvents.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+
                 document.getElementById('statTotalEvents').innerText = allEvents.length;
                 document.getElementById('statPending').innerText = pendingCount;
                 document.getElementById('statIncome').innerText = "Rp " + totalPendapatan.toLocaleString('id-ID');
@@ -703,12 +721,20 @@
 
             db.collection("members").onSnapshot(snap => {
                 manualMembers = [];
+                membersById = {};
                 snap.forEach(doc => {
                     let d = doc.data();
                     d.id = doc.id;
                     manualMembers.push(d);
+                    membersById[doc.id] = d;
+                    if (d.uid) membersById[d.uid] = d;
                 });
+                rendertabOrderan();
+                rendertabUpgradeRequests();
                 rendertabMembers();
+                rendertabAktif();
+                rendertabNonaktif();
+                rendertabSoon();
             });
         }
 
@@ -775,31 +801,37 @@
             }
         }
 
-        function rendertabOrderan() {
+                function rendertabOrderan() {
             const tbody = document.getElementById('tbodyOrderan');
             tbody.innerHTML = '';
 
             allEvents.forEach(e => {
                 let statusBadge = getStatusBadge(e.status);
                 let priceText = (e.price && parseInt(e.price) > 0) ? `Rp ${parseInt(e.price).toLocaleString('id-ID')}` : 'Gratis';
-                let dateStr = e.createdAt ? new Date(e.createdAt.toMillis()).toLocaleString('id-ID') : '-';
+                let dateStr = e.createdAt ? new Date(getTimestampMs(e.createdAt)).toLocaleString('id-ID') : '-';
                 let pemesanName = e.eventName || 'Pemesan';
                 let st = (e.status || '').toString().toLowerCase();
+                let owner = getOwnerDisplay(e);
+                let photoLimitLabel = (e.guestPhotoLimit === 9999 || e.guestPhotoLimit === 'unlimited') ? 'Tak Terbatas' : `${e.guestPhotoLimit || 5} Foto`;
+                let quotaLabel = e.quota === 9999 ? 'Tak Terbatas' : `${e.quota || 5} Orang`;
 
                 tbody.innerHTML += `
                     <tr>
                         <td>${dateStr}</td>
                         <td>
                             <a class="clickable-title" onclick="bukaModalDetail('${e.id}')">${pemesanName}</a><br>
-                            <span style="color:var(--text-muted);">${e.eventType || ''} (Tgl: ${e.eventDate || '-'})</span>
+                            <span style="color:var(--text-muted);">${e.eventType || '-'} • Tgl: ${e.date || e.eventDate || '-'}</span>
                         </td>
-                        <td>${e.userEmail || '-'}</td>
-                        <td><b>${priceText}</b><br><span style="color:var(--text-muted);">Paket: ${e.guestPhotoLimit || 15} Foto</span></td>
+                        <td>
+                            ${owner.name ? `<b>${owner.name}</b><br>` : ''}
+                            <span style="color:var(--text-muted); font-size:0.8rem;">${owner.email}</span>
+                        </td>
+                        <td><b>${priceText}</b><br><span style="color:var(--text-muted);">${quotaLabel} • ${photoLimitLabel}</span></td>
                         <td>${statusBadge}</td>
                         <td>
                             <div class="btn-group">
-                                ${(st !== 'active' && st !== 'aktif') ? `<button class="btn-act activate" onclick="ubahStatusOrder('${e.id}', 'active')">Aktifkan QR</button>` : ''}
-                                ${(st !== 'inactive' && st !== 'nonaktif') ? `<button class="btn-act cancel" onclick="ubahStatusOrder('${e.id}', 'inactive')">Nonaktifkan</button>` : ''}
+                                ${(st !== 'active' && st !== 'aktif') ? `<button class="btn-act activate" onclick="ubahStatusOrder('${e.id}', 'Aktif')">Aktifkan QR</button>` : ''}
+                                ${(st !== 'inactive' && st !== 'nonaktif') ? `<button class="btn-act cancel" onclick="ubahStatusOrder('${e.id}', 'Nonaktif')">Nonaktifkan</button>` : ''}
                                 <button class="btn-act delete" onclick="hapusOrder('${e.id}')">Hapus</button>
                             </div>
                         </td>
@@ -808,12 +840,14 @@
             });
         }
 
-        function rendertabUpgradeRequests() {
+                function rendertabUpgradeRequests() {
             const tbody = document.getElementById('tbodyUpgrade');
             if(!tbody) return;
             tbody.innerHTML = '';
 
-            let upgradeEvents = allEvents.filter(e => e.upgradePending === true);
+            let upgradeEvents = allEvents
+                .filter(e => e.upgradePending === true)
+                .sort((a, b) => getTimestampMs(b.upgradeRequestedAt || b.createdAt) - getTimestampMs(a.upgradeRequestedAt || a.createdAt));
 
             if(upgradeEvents.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Tidak ada request upgrade saat ini.</td></tr>';
@@ -821,20 +855,39 @@
             }
 
             upgradeEvents.forEach(e => {
-                let currentQuotaText = e.quota === 9999 ? 'Tak Terbatas' : `${e.quota} Orang`;
-                let targetQuotaText = e.pendingQuota === 9999 ? 'Tak Terbatas' : `${e.pendingQuota} Orang`;
+                let owner = getOwnerDisplay(e);
+                let hasQuotaReq = (e.pendingQuota && e.pendingQuota > 0);
+                let hasPhotoReq = (e.pendingPhotoLimit && e.pendingPhotoLimit > 0);
+
+                let currentParts = [];
+                let targetParts = [];
+
+                if (hasQuotaReq) {
+                    currentParts.push(e.quota === 9999 ? 'Kuota: Tak Terbatas' : `Kuota: ${e.quota || 5} Orang`);
+                    targetParts.push(e.pendingQuota === 9999 ? 'Kuota: Tak Terbatas' : `Kuota: ${e.pendingQuota} Orang`);
+                }
+                if (hasPhotoReq) {
+                    currentParts.push((e.guestPhotoLimit === 9999 || e.guestPhotoLimit === 'unlimited') ? 'Foto: Tak Terbatas' : `Foto: ${e.guestPhotoLimit || 5} Foto`);
+                    targetParts.push(e.pendingPhotoLimit === 9999 ? 'Foto: Tak Terbatas' : `Foto: ${e.pendingPhotoLimit} Foto`);
+                }
+                if (!hasQuotaReq && !hasPhotoReq) {
+                    currentParts.push(e.quota === 9999 ? 'Tak Terbatas' : `${e.quota || 5} Orang`);
+                    targetParts.push('-');
+                }
+
                 let targetPriceText = e.pendingPrice ? `Rp ${parseInt(e.pendingPrice).toLocaleString('id-ID')}` : 'Rp 0';
+                let reqTime = (e.upgradeRequestedAt || e.createdAt) ? new Date(getTimestampMs(e.upgradeRequestedAt || e.createdAt)).toLocaleString('id-ID') : '-';
 
                 tbody.innerHTML += `
                     <tr>
-                        <td><b>${e.eventName || 'Acara'}</b></td>
-                        <td>${e.userEmail || '-'}</td>
-                        <td>${currentQuotaText}</td>
-                        <td><strong style="color: var(--accent);">${targetQuotaText}</strong></td>
+                        <td><b>${e.eventName || 'Acara'}</b><br><span style="font-size:0.75rem; color:var(--text-muted);">${reqTime}</span></td>
+                        <td>${owner.name ? `<b>${owner.name}</b><br>` : ''}<span style="color:var(--text-muted); font-size:0.8rem;">${owner.email}</span></td>
+                        <td>${currentParts.join('<br>')}</td>
+                        <td><strong style="color: var(--accent);">${targetParts.join('<br>')}</strong></td>
                         <td><b>${targetPriceText}</b></td>
                         <td>
                             <div class="btn-group">
-                                <button class="btn-act activate" onclick="adminTerimaUpgrade('${e.id}', ${e.pendingQuota})">Terima & Aktifkan</button>
+                                <button class="btn-act activate" onclick="adminTerimaUpgrade('${e.id}')">Terima & Aktifkan</button>
                                 <button class="btn-act cancel" onclick="adminTolakUpgrade('${e.id}')">Tolak</button>
                             </div>
                         </td>
@@ -843,17 +896,31 @@
             });
         }
 
-        async function adminTerimaUpgrade(eventId, newQuota) {
+        async function adminTerimaUpgrade(eventId) {
+            const ev = allEvents.find(x => x.id === eventId);
+            if (!ev) return;
+
+            const updatePayload = {
+                upgradePending: false,
+                quotaUpgradePending: false,
+                photoLimitUpgradePending: false,
+                pendingQuota: 0,
+                pendingPhotoLimit: 0,
+                pendingPrice: 0,
+                status: 'Aktif'
+            };
+
+            if (ev.pendingQuota && ev.pendingQuota > 0) {
+                updatePayload.quota = ev.pendingQuota;
+                updatePayload.remainingQuota = ev.pendingQuota;
+            }
+            if (ev.pendingPhotoLimit && ev.pendingPhotoLimit > 0) {
+                updatePayload.guestPhotoLimit = ev.pendingPhotoLimit;
+            }
+
             try {
-                await db.collection('events').doc(eventId).update({
-                    quota: newQuota,
-                    remainingQuota: newQuota,
-                    upgradePending: false,
-                    pendingQuota: 0,
-                    pendingPrice: 0,
-                    status: 'Aktif'
-                });
-                alert("Upgrade berhasil disetujui dan diaktifkan!");
+                await db.collection('events').doc(eventId).update(updatePayload);
+                alert("Upgrade berhasil disetujui dan langsung aktif!");
             } catch(e) {
                 alert("Gagal menerima upgrade: " + e.message);
             }
@@ -864,7 +931,10 @@
             try {
                 await db.collection('events').doc(eventId).update({
                     upgradePending: false,
+                    quotaUpgradePending: false,
+                    photoLimitUpgradePending: false,
                     pendingQuota: 0,
+                    pendingPhotoLimit: 0,
                     pendingPrice: 0
                 });
                 alert("Request upgrade ditolak.");
@@ -1092,9 +1162,28 @@
 
         function tutupModalDetail() { document.getElementById('modalDetail').style.display = 'none'; }
 
-        async function ubahStatusOrder(id, statusBaru) {
+                async function ubahStatusOrder(id, statusBaru) {
             try {
-                await db.collection("events").doc(id).update({ status: statusBaru });
+                const payload = { status: statusBaru };
+                if (statusBaru === 'Aktif' || statusBaru === 'active') {
+                    const ev = allEvents.find(x => x.id === id);
+                    if (ev) {
+                        if (ev.pendingQuota && ev.pendingQuota > 0) {
+                            payload.quota = ev.pendingQuota;
+                            payload.remainingQuota = ev.pendingQuota;
+                            payload.pendingQuota = 0;
+                        }
+                        if (ev.pendingPhotoLimit && ev.pendingPhotoLimit > 0) {
+                            payload.guestPhotoLimit = ev.pendingPhotoLimit;
+                            payload.pendingPhotoLimit = 0;
+                        }
+                        payload.upgradePending = false;
+                        payload.quotaUpgradePending = false;
+                        payload.photoLimitUpgradePending = false;
+                        payload.pendingPrice = 0;
+                    }
+                }
+                await db.collection("events").doc(id).update(payload);
             } catch(e) {
                 console.error("Gagal ubah status:", e);
                 alert("Gagal memperbarui status. Pastikan koneksi aman.");
