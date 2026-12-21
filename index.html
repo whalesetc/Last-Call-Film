@@ -2660,10 +2660,14 @@
             const targetPrice = parseInt(parts[1], 10);
 
             try {
-                await db.collection('events').doc(eventId).update({
+                                await db.collection('events').doc(eventId).update({
                     upgradePending: true,
+                    quotaUpgradePending: true,
                     pendingQuota: targetQuota,
-                    pendingPrice: targetPrice
+                    pendingPrice: targetPrice,
+                    ownerEmail: currentUser ? (currentUser.email || '') : '',
+                    ownerName: currentUser ? (currentUser.displayName || '') : '',
+                    upgradeRequestedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
                 if (eventObj) {
                     eventObj.upgradePending = true;
@@ -3009,8 +3013,10 @@
                 const photoLimitLabel = selectedPhotoLimit === 'unlimited'
                     ? (currentLang === 'en' ? 'Unlimited Photos' : 'Tak Terbatas Foto')
                     : `${selectedPhotoLimit} ${photoUnitStr}`;
-                const docRef = await db.collection("events").add({
+                                const docRef = await db.collection("events").add({
                     ownerId: currentUser.uid,
+                    ownerEmail: currentUser.email || '',
+                    ownerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Customer'),
                     ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                                     eventType: document.querySelector('input[name="createEventType"]:checked')?.value || 'Wedding',
                 bgPreset: document.getElementById('selectedPresetBg')?.value || '',
@@ -3027,7 +3033,8 @@
                     quota: initialQuota,
                     joinedDeviceCount: 0,
                     remainingQuota: initialQuota,
-                    pendingQuota: pendingQ,
+                                        pendingQuota: pendingQ,
+                    pendingPhotoLimit: harga === 0 ? 0 : guestPhotoLimitStored,
                     price: harga,
                     wallpaperUrl: wallpaperFinalUrl,
                     status: harga === 0 ? "Aktif" : "Pending",
@@ -3111,17 +3118,32 @@
                     const labelLimit = selectedEditLimit === 'unlimited'
                         ? (currentLang === 'en' ? 'Unlimited Photos per Guest' : 'Foto Tak Terbatas per Tamu')
                         : `${selectedEditLimit} ${photoUnitStr} per Tamu`;
-                    pendingPaymentInfo = {
-                        type: currentLang === 'en' ? 'Photo Limit Upgrade' : 'Upgrade Batas Foto',
-                        eventId: eventId,
-                        name: currentEventObj ? currentEventObj.eventName : 'Event',
-                        package: `${labelLimit} (Rp ${limitUpgradePrice.toLocaleString('id-ID')})`,
-                        price: limitUpgradePrice,
-                        targetQuota: currentEventObj ? (currentEventObj.quota || 5) : 5,
-                        addedQuota: 0,
-                        targetPhotoLimit: editLimitStored
-                    };
-                    tampilkanHalamanPembayaran();
+                                            db.collection('events').doc(eventId).update({
+                            upgradePending: true,
+                            photoLimitUpgradePending: true,
+                            pendingPhotoLimit: targetStored,
+                            pendingPrice: price,
+                            ownerEmail: currentUser ? (currentUser.email || '') : '',
+                            ownerName: currentUser ? (currentUser.displayName || '') : '',
+                            upgradeRequestedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        }).catch(err => console.error("Gagal mencatat request upgrade foto:", err));
+
+                        currentEventObj.upgradePending = true;
+                        currentEventObj.photoLimitUpgradePending = true;
+                        currentEventObj.pendingPhotoLimit = targetStored;
+                        currentEventObj.pendingPrice = price;
+
+                        pendingPaymentInfo = {
+                            type: currentLang === 'en' ? 'Photo Limit Upgrade' : 'Upgrade Batas Foto',
+                            eventId: eventId,
+                            name: currentEventObj.eventName || 'Event',
+                            package: `${labelLimit} (Rp ${price.toLocaleString('id-ID')})`,
+                            price: price,
+                            targetQuota: currentEventObj.quota || 5,
+                            addedQuota: 0,
+                            targetPhotoLimit: targetStored
+                        };
+                        tampilkanHalamanPembayaran();
                 }
             } catch(err) {
                 showToast((currentLang === 'en' ? "Failed to update: " : "Gagal memperbarui: ") + err.message);
