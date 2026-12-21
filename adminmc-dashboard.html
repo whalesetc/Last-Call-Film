@@ -967,40 +967,48 @@ let targetPriceText = estPrice > 0 ? `Rp ${estPrice.toLocaleString('id-ID')}` : 
             if (!tbody) return;
             tbody.innerHTML = '';
 
-            let memberMap = {};
+                        let memberMap = {};
 
-            allEvents.forEach(e => {
-                let email = e.userEmail || (e.eventName ? `${e.eventName.replace(/\s+/g, '').toLowerCase()}@custom.com` : 'Pendaftar Lama');
-                if (!memberMap[email]) {
-                    memberMap[email] = {
-                        name: e.eventName || 'Pembuat Acara',
-                        email: email,
-                        phone: e.userPhone || '-',
-                        city: e.userCity || '-',
-                        deviceId: e.deviceId || 'Perangkat Lama',
-                        lastOnline: null,
-                        isSuspended: false,
-                        source: 'events'
-                    };
-                }
-            });
-
+            // 1. Masukkan data asli dari koleksi members terlebih dahulu
             manualMembers.forEach(m => {
-                let emailKey = m.email || m.id;
-                memberMap[emailKey] = {
+                let key = (m.email || m.id || '').trim().toLowerCase();
+                if (!key) return;
+                memberMap[key] = {
                     id: m.id,
-                    name: m.name || memberMap[emailKey]?.name || 'Member',
+                    name: m.name || 'Member',
                     email: m.email || '-',
-                    phone: m.phone || memberMap[emailKey]?.phone || '-',
-                    city: m.city || memberMap[emailKey]?.city || '-',
-                    deviceId: m.deviceId || memberMap[emailKey]?.deviceId || 'Perangkat Baru',
+                    phone: m.phone || '-',
+                    city: m.city || '-',
+                    deviceId: m.deviceId || '-',
                     lastOnline: m.lastOnline || null,
                     isSuspended: m.isSuspended === true,
                     source: 'members'
                 };
             });
 
-            let memberList = Object.values(memberMap);
+            // 2. Cocokkan acara hanya jika punya email asli (tanpa @custom.com)
+            allEvents.forEach(e => {
+                let owner = getOwnerDisplay(e);
+                let realEmail = (owner.email && owner.email !== '-') ? owner.email.trim().toLowerCase() : '';
+                if (!realEmail) return;
+
+                if (!memberMap[realEmail]) {
+                    memberMap[realEmail] = {
+                        id: e.ownerId || null,
+                        name: owner.name || e.eventName || 'Member',
+                        email: owner.email,
+                        phone: e.userPhone || '-',
+                        city: e.userCity || '-',
+                        deviceId: e.deviceId || '-',
+                        lastOnline: e.lastOnline || null,
+                        isSuspended: false,
+                        source: 'events'
+                    };
+                }
+            });
+
+            // Urutkan yang paling baru online di paling atas
+            let memberList = Object.values(memberMap).sort((a, b) => getTimestampMs(b.lastOnline) - getTimestampMs(a.lastOnline));
             document.getElementById('statTotalMembers').innerText = memberList.length;
 
             if (memberList.length === 0) {
