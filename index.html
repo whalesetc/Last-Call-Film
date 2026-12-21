@@ -1020,7 +1020,34 @@
                                 <span id="editFileName" data-i18n="uploadCustomFile">✏️ Atau Unggah File dari Galeri</span>
                             </label>
                         </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="font-size: 0.85rem;">Pilihan Background Default (Aesthetic)</label>
+                            <div id="editDefaultBgPresets" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px;">
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #FAF6EE 0%, #E7DCCB 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #FAF6EE 0%, #E7DCCB 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Cream</button>
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #F5E6E2 0%, #DFBEB6 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #F5E6E2 0%, #DFBEB6 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Rose</button>
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #63242C 0%, #3E1218 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #63242C 0%, #3E1218 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #FAF6EE;">Crimson</button>
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #E3EAE1 0%, #BAC7B6 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #E3EAE1 0%, #BAC7B6 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Sage</button>
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #5C4738 0%, #2B231D 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #5C4738 0%, #2B231D 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #FAF6EE;">Espresso</button>
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #F4ECE1 0%, #D9C4A4 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #F4ECE1 0%, #D9C4A4 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Champagne</button>
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #DDE2E5 0%, #AAB4BD 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #DDE2E5 0%, #AAB4BD 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #2B231D;">Slate</button>
+                                <button type="button" onclick="pilihEditPresetBg('linear-gradient(160deg, #2D2926 0%, #141210 100%)', this)" style="height: 54px; border-radius: 10px; border: 2px solid transparent; background: linear-gradient(160deg, #2D2926 0%, #141210 100%); cursor: pointer; font-size: 0.65rem; font-weight: 600; color: #FAF6EE;">Noir</button>
+                            </div>
+                            <input type="hidden" id="editSelectedPresetBg" value="">
+                        </div>
 
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="font-size: 0.85rem;">Efek Background Countdown (untuk Wallpaper Foto)</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
+                                <label class="radio-card" style="padding: 8px; justify-content: center; cursor: pointer;">
+                                    <input type="radio" name="editWallpaperBlur" value="blur" checked onchange="ubahEfekEditWallpaper('blur')">
+                                    <strong>Blur</strong>
+                                </label>
+                                <label class="radio-card" style="padding: 8px; justify-content: center; cursor: pointer;">
+                                    <input type="radio" name="editWallpaperBlur" value="normal" onchange="ubahEfekEditWallpaper('normal')">
+                                    <strong>Normal</strong>
+                                </label>
+                            </div>
+                        </div>
                         <div class="time-group" style="margin-bottom: 15px;">
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label style="font-size: 0.85rem;" data-i18n="startTimeLabel">Jam Mulai</label>
@@ -2268,35 +2295,92 @@
                 `;
             });
         }
+        function pilihEditPresetBg(gradientCss, btnEl) {
+            const presetInput = document.getElementById('editSelectedPresetBg');
+            if (presetInput) presetInput.value = gradientCss;
 
-        function pilihEditPresetWallpaper(url, element) {
-            selectedEditWallpaperUrl = url;
-            document.querySelectorAll('#editPresetContainer .preset-card').forEach(card => card.classList.remove('selected'));
-            element.classList.add('selected');
-            document.getElementById('editWallpaperFile').value = ""; 
-            
+            document.querySelectorAll('#editDefaultBgPresets button').forEach(b => {
+                b.style.borderColor = 'transparent';
+                b.style.boxShadow = 'none';
+            });
+            if (btnEl) {
+                btnEl.style.borderColor = '#5C4738';
+                btnEl.style.boxShadow = '0 0 0 2px rgba(92, 71, 56, 0.25)';
+            }
+
+            document.querySelectorAll('#editPresetContainer .preset-card').forEach(c => c.classList.remove('selected'));
             const screen = document.getElementById('editPhoneScreen');
-            if(screen) screen.style.backgroundImage = `url('${url}')`;
-
-            const fileNameEl = document.getElementById('editFileName');
-            if(fileNameEl) fileNameEl.innerText = currentLang === 'en' ? "✏️ Or Upload File from Gallery" : "✏️ Atau Unggah File dari Galeri";
+            if (screen) {
+                screen.style.backgroundImage = gradientCss;
+                const overlay = screen.querySelector('.phone-bg-overlay');
+                if (overlay) {
+                    overlay.style.backdropFilter = 'none';
+                    overlay.style.webkitBackdropFilter = 'none';
+                    overlay.style.background = 'rgba(243, 236, 224, 0.08)';
+                }
+            }
         }
 
-        function previewFileEditCustom() {
+        function ubahEfekEditWallpaper(mode) {
+            const overlay = document.querySelector('#editPhoneScreen .phone-bg-overlay');
+            if (!overlay) return;
+            if (mode === 'normal') {
+                overlay.style.backdropFilter = 'none';
+                overlay.style.webkitBackdropFilter = 'none';
+                overlay.style.background = 'rgba(243, 236, 224, 0.2)';
+            } else {
+                overlay.style.backdropFilter = 'blur(12px)';
+                overlay.style.webkitBackdropFilter = 'blur(12px)';
+                overlay.style.background = 'rgba(243, 236, 224, 0.35)';
+            }
+        }
+                function pilihEditPresetWallpaper(url, element) {
+            document.querySelectorAll('#editPresetContainer .preset-card').forEach(c => c.classList.remove('selected'));
+            if (element) element.classList.add('selected');
+
+            const editWallpaperInput = document.getElementById('editSelectedWallpaper');
+            if (editWallpaperInput) editWallpaperInput.value = url;
+
+            const editPresetInput = document.getElementById('editSelectedPresetBg');
+            if (editPresetInput) editPresetInput.value = '';
+            document.querySelectorAll('#editDefaultBgPresets button').forEach(b => {
+                b.style.borderColor = 'transparent';
+                b.style.boxShadow = 'none';
+            });
+
+            const screen = document.getElementById('editPhoneScreen');
+            if (screen) screen.style.backgroundImage = `url('${url}')`;
+
+            const editBlurMode = document.querySelector('input[name="editWallpaperBlur"]:checked')?.value || 'blur';
+            ubahEfekEditWallpaper(editBlurMode);
+        }
+
+                function previewFileEditCustom() {
             const fileInput = document.getElementById('editWallpaperFile');
-            if(fileInput && fileInput.files[0]) {
+            if (fileInput && fileInput.files[0]) {
                 const file = fileInput.files[0];
                 document.getElementById('editFileName').innerText = "✔️ File: " + file.name;
                 document.querySelectorAll('#editPresetContainer .preset-card').forEach(card => card.classList.remove('selected'));
-                
+
                 const reader = new FileReader();
-                reader.onload = function(e) { 
-                    selectedEditWallpaperUrl = e.target.result; 
+                reader.onload = function(e) {
+                    selectedEditWallpaperUrl = e.target.result;
+
+                    const editPresetInput = document.getElementById('editSelectedPresetBg');
+                    if (editPresetInput) editPresetInput.value = '';
+                    document.querySelectorAll('#editDefaultBgPresets button').forEach(b => {
+                        b.style.borderColor = 'transparent';
+                        b.style.boxShadow = 'none';
+                    });
+
                     const screen = document.getElementById('editPhoneScreen');
-                    if(screen) {
+                    if (screen) {
                         screen.style.backgroundImage = `url('${e.target.result}')`;
                     }
-                }
+
+                    const editBlurMode = document.querySelector('input[name="editWallpaperBlur"]:checked')?.value || 'blur';
+                    ubahEfekEditWallpaper(editBlurMode);
+                };
                 reader.readAsDataURL(file);
             }
         }
@@ -2394,10 +2478,22 @@
             });
                         ubahJenisAcaraEdit(true);
 
-            const savedBlur = event.wallpaperBlur || 'blur';
-            const blurRadio = document.querySelector(`input[name="wallpaperBlur"][value="${savedBlur}"]`);
+                        const savedBlur = event.wallpaperBlur || 'blur';
+            const blurRadio = document.querySelector(`input[name="editWallpaperBlur"][value="${savedBlur}"]`);
             if (blurRadio) blurRadio.checked = true;
-            ubahEfekWallpaper(savedBlur);
+            ubahEfekEditWallpaper(savedBlur);
+
+            const savedBgPreset = event.bgPreset || '';
+            const editPresetInput = document.getElementById('editSelectedPresetBg');
+            if (editPresetInput) editPresetInput.value = savedBgPreset;
+            document.querySelectorAll('#editDefaultBgPresets button').forEach(b => {
+                b.style.borderColor = 'transparent';
+                b.style.boxShadow = 'none';
+            });
+            if (savedBgPreset) {
+                const editScreen = document.getElementById('editPhoneScreen');
+                if (editScreen) editScreen.style.backgroundImage = savedBgPreset;
+            }
 
             document.getElementById('editEventName').value = event.eventName || "";
             document.getElementById('editWaitingText').value = event.waitingText || "The Wedding Of";
@@ -3026,8 +3122,8 @@
                     ownerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Customer'),
                     ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                                     eventType: document.querySelector('input[name="createEventType"]:checked')?.value || 'Wedding',
-                bgPreset: document.getElementById('selectedPresetBg')?.value || '',
-                wallpaperBlur: document.querySelector('input[name="wallpaperBlur"]:checked')?.value || 'blur',
+                                bgPreset: document.getElementById('editSelectedPresetBg')?.value || '',
+                wallpaperBlur: document.querySelector('input[name="editWallpaperBlur"]:checked')?.value || 'blur',
                     eventName: eventName,
                     waitingText: document.getElementById('waitingText').value,
                     date: chosenDate,
