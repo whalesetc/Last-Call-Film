@@ -667,10 +667,23 @@
             }
         }
 
-        function getStatusBadge(status) {
-            if (!status) return `<span class="badge badge-pending">Menunggu</span>`;
-            let s = status.toString().toLowerCase();
-            
+                function isEventPast(e) {
+            const eventDate = e.date || e.eventDate || '';
+            if (!eventDate) return false;
+            const today = new Date().toISOString().split('T')[0];
+            return eventDate < today;
+        }
+
+        function getEffectiveStatus(e) {
+            const raw = (e.status || '').toString().toLowerCase();
+            if (raw === 'inactive' || raw === 'nonaktif' || raw === 'batal') return 'nonaktif';
+            if ((raw === 'active' || raw === 'aktif') && isEventPast(e)) return 'nonaktif';
+            if (raw === 'active' || raw === 'aktif') return 'aktif';
+            return 'pending';
+        }
+
+        function getStatusBadge(status, ev = null) {
+            const s = ev ? getEffectiveStatus(ev) : (status || '').toString().toLowerCase();
             if (s === 'active' || s === 'aktif') {
                 return `<span class="badge badge-active">Aktif</span>`;
             } else if (s === 'inactive' || s === 'nonaktif' || s === 'batal') {
@@ -807,11 +820,11 @@
             tbody.innerHTML = '';
 
             allEvents.forEach(e => {
-                let statusBadge = getStatusBadge(e.status);
+                                let statusBadge = getStatusBadge(e.status, e);
                 let priceText = (e.price && parseInt(e.price) > 0) ? `Rp ${parseInt(e.price).toLocaleString('id-ID')}` : 'Gratis';
                 let dateStr = e.createdAt ? new Date(getTimestampMs(e.createdAt)).toLocaleString('id-ID') : '-';
                 let pemesanName = e.eventName || 'Pemesan';
-                let st = (e.status || '').toString().toLowerCase();
+                                let st = getEffectiveStatus(e);
                 let owner = getOwnerDisplay(e);
                 let photoLimitLabel = (e.guestPhotoLimit === 9999 || e.guestPhotoLimit === 'unlimited') ? 'Tak Terbatas' : `${e.guestPhotoLimit || 5} Foto`;
                 let quotaLabel = e.quota === 9999 ? 'Tak Terbatas' : `${e.quota || 5} Orang`;
@@ -1050,7 +1063,7 @@ let targetPriceText = estPrice > 0 ? `Rp ${estPrice.toLocaleString('id-ID')}` : 
 
             let activeEvents = allEvents.filter(e => {
                 let st = (e.status || '').toString().toLowerCase();
-                return (st === 'active' || st === 'aktif') && (e.eventDate >= today || !e.eventDate);
+                return getEffectiveStatus(e) === 'aktif';
             });
 
             if (activeEvents.length === 0) {
@@ -1083,7 +1096,7 @@ let targetPriceText = estPrice > 0 ? `Rp ${estPrice.toLocaleString('id-ID')}` : 
 
             let inactiveEvents = allEvents.filter(e => {
                 let st = (e.status || '').toString().toLowerCase();
-                return (st === 'inactive' || st === 'nonaktif' || st === 'batal') || (e.eventDate < today && e.eventDate);
+                return getEffectiveStatus(e) === 'nonaktif';
             });
 
             if (inactiveEvents.length === 0) {
