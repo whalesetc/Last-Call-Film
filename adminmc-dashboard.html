@@ -880,7 +880,8 @@
                     targetParts.push('-');
                 }
 
-                let targetPriceText = e.pendingPrice ? `Rp ${parseInt(e.pendingPrice).toLocaleString('id-ID')}` : 'Rp 0';
+                let estPrice = (e.pendingPrice && parseInt(e.pendingPrice) > 0) ? parseInt(e.pendingPrice) : (parseInt(e.price) || 0);
+let targetPriceText = estPrice > 0 ? `Rp ${estPrice.toLocaleString('id-ID')}` : 'Rp 0';
                 let reqTime = (e.upgradeRequestedAt || e.createdAt) ? new Date(getTimestampMs(e.upgradeRequestedAt || e.createdAt)).toLocaleString('id-ID') : '-';
 
                 tbody.innerHTML += `
