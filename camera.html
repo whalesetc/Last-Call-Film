@@ -1537,7 +1537,10 @@
                 statusCard.style.display = 'none';
                 cameraContainer.style.display = 'flex';
 
-                if (!activeStream) startCameraStream();
+                                if (!activeStream && !isStartingCamera) {
+                    isStartingCamera = true;
+                    startCameraStream();
+                }
                 perbaruiTampilanKuota();
                 lockViewportPosition();
             } else {
@@ -1555,6 +1558,11 @@
             }
         }
 
+                function isAndroidInAppBrowser() {
+            const ua = navigator.userAgent || '';
+            return /Android/i.test(ua) && /wv|FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|TikTok/i.test(ua);
+        }
+        let isStartingCamera = false;
         async function startCameraStream() {
             if (activeStream) activeStream.getTracks().forEach(t => t.stop());
 
@@ -1566,6 +1574,15 @@
             video.className = '';
             video.classList.add(activeFilterClass);
             terapkanTransformVideo();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert(
+                    currentLang === 'en'
+                        ? "Camera is not supported in this browser. Please open this link in Google Chrome."
+                        : "Kamera tidak didukung di browser ini. Silakan buka tautan ini langsung di Google Chrome."
+                );
+                return;
+            }
 
             try {
                 activeStream = await navigator.mediaDevices.getUserMedia({
@@ -1597,7 +1614,21 @@
                     });
                     video.srcObject = activeStream;
                 } catch (fallbackErr) {
-                    alert(currentLang === 'en' ? "Camera access error: " + fallbackErr.message : "Gagal mengakses kamera: " + fallbackErr.message);
+                    if (isAndroidInAppBrowser()) {
+                        alert(
+                            currentLang === 'en'
+                                ? "Camera is blocked by this in-app browser.\n\nTap the three dots (⋮) at the top right, then select 'Open in Chrome'."
+                                : "Kamera diblokir oleh browser bawaan aplikasi.\n\nKetuk titik tiga (⋮) di pojok kanan atas, lalu pilih 'Buka di Chrome'."
+                        );
+                    } else if (fallbackErr.name === 'NotAllowedError' || fallbackErr.name === 'PermissionDeniedError') {
+                        alert(
+                            currentLang === 'en'
+                                ? "Camera permission denied.\n\n1. Tap the icon next to memoircam.web.id\n2. Go to Permissions > Camera > Allow\n3. Refresh this page."
+                                : "Izin kamera ditolak.\n\n1. Ketuk ikon di kiri alamat memoircam.web.id\n2. Pilih Izin > Kamera > Izinkan\n3. Refresh halaman ini.\n\nJika masih ditolak, cek Setelan HP > Aplikasi > Chrome > Izin > Kamera."
+                        );
+                    } else {
+                        alert(currentLang === 'en' ? "Camera access error: " + fallbackErr.message : "Gagal mengakses kamera: " + fallbackErr.message);
+                    }
                 }
             }
         }
