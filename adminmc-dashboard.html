@@ -166,7 +166,7 @@
         <div class="nav-tabs">
             <button class="nav-tab active" onclick="bukaTab('tabOrderan', this)">Menu Orderan</button>
             <button class="nav-tab" onclick="bukaTab('tabUpgrade', this)">Request Upgrade ⏳ <span id="adminUpgradeBadge" style="background:var(--accent); color:#1C2F4D; padding:2px 6px; border-radius:10px; font-size:0.7rem; font-weight:bold;">0</span></button>
-            <button class="nav-tab" onclick="bukaTab('tabVoucher', this)">Kelola Voucher</button>
+            <button class="nav-tab" onclick="bukaTab('tabVoucher', this)">Kelola Voucher</button>            <button class="nav-tab" onclick="bukaTab('tabPemasukan', this)">Pemasukan</button>
             <button class="nav-tab" onclick="bukaTab('tabFotoLanding', this)">Foto Landing</button>
             <button class="nav-tab" onclick="bukaTab('tabMember', this)">List Member</button>
             <button class="nav-tab" onclick="bukaTab('tabAktif', this)">Acara Aktif</button>
@@ -217,7 +217,55 @@
                 </table>
             </div>
         </div>
+        <!-- TAB 1.8: PEMASUKAN PER BULAN -->
+        <div id="tabPemasukan" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+                <div>
+                    <h3 class="font-serif" style="font-size: 1.25rem; margin-bottom: 4px;">Rekap Pemasukan per Bulan</h3>
+                    <p style="color: var(--text-muted); font-size: 0.85rem;">Centang hanya acara real agar acara fiktif / tes sistem tidak ikut terhitung sebagai omset.</p>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <select id="filterBulanPemasukan" class="modal-input" style="margin: 0; padding: 8px 12px; width: auto;" onchange="rendertabPemasukan()">
+                        <option value="ALL">Semua Bulan</option>
+                    </select>
+                    <button type="button" class="btn-act activate" style="padding: 9px 12px;" onclick="setSemuaChecklistPemasukan(true)">Centang Semua</button>
+                    <button type="button" class="btn-act cancel" style="padding: 9px 12px;" onclick="setSemuaChecklistPemasukan(false)">Lepas Semua</button>
+                </div>
+            </div>
 
+            <div class="stats-grid" style="margin-bottom: 18px;">
+                <div class="stat-card" style="padding: 16px;">
+                    <h4>Omset Terpilih (Filter Ini)</h4>
+                    <div class="val" style="font-size: 1.45rem; color: var(--accent);" id="revSelectedTotal">Rp 0</div>
+                </div>
+                <div class="stat-card" style="padding: 16px;">
+                    <h4>Acara Terhitung</h4>
+                    <div class="val" style="font-size: 1.45rem;" id="revSelectedCount">0 / 0</div>
+                </div>
+                <div class="stat-card" style="padding: 16px;">
+                    <h4>Total Omset Real (Semua Bulan)</h4>
+                    <div class="val" style="font-size: 1.45rem; color: var(--secondary-accent);" id="revAllTimeTotal">Rp 0</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 48px; text-align: center;">HITUNG</th>
+                            <th>TGL ACARA</th>
+                            <th>NAMA ACARA &amp; PEMESAN</th>
+                            <th>PAKET</th>
+                            <th>STATUS</th>
+                            <th>NOMINAL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyPemasukan">
+                        <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Belum ada data pemasukan.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
         <!-- TAB 2: KELOLA VOUCHER -->
         <div id="tabVoucher" class="tab-content">
             <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; align-items: start;">
@@ -516,13 +564,16 @@
             }
         });
 
-        function bukaTab(tabId, btn) {
+                function bukaTab(tabId, btn) {
             document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
             document.querySelectorAll('.nav-tab').forEach(nt => nt.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
             btn.classList.add('active');
             if (tabId === 'tabFotoLanding') {
                 renderFotoLandingEditors();
+            }
+            if (tabId === 'tabPemasukan') {
+                rendertabPemasukan();
             }
         }
 
@@ -727,6 +778,7 @@
 
                 rendertabOrderan();
                 rendertabUpgradeRequests();
+                rendertabPemasukan();
                 rendertabMembers();
                 rendertabAktif();
                 rendertabNonaktif();
@@ -1275,7 +1327,125 @@ let targetPriceText = estPrice > 0 ? `Rp ${estPrice.toLocaleString('id-ID')}` : 
             if(!confirm("Yakin ingin menghapus profil member ini secara permanen?")) return;
             await db.collection("members").doc(id).delete();
         }
+        function getEventMonthKey(e) {
+            const rawDate = e.date || e.eventDate || '';
+            if (rawDate && /^\d{4}-\d{2}/.test(rawDate)) return rawDate.slice(0, 7);
+            const ms = getTimestampMs(e.createdAt);
+            if (!ms) return 'UNKNOWN';
+            const d = new Date(ms);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
 
+        function formatMonthLabel(key) {
+            if (key === 'UNKNOWN') return 'Tanpa Tanggal';
+            const [y, m] = key.split('-');
+            const names = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            return `${names[parseInt(m, 10) - 1] || m} ${y}`;
+        }
+
+        function rendertabPemasukan() {
+            const selectEl = document.getElementById('filterBulanPemasukan');
+            const tbody = document.getElementById('tbodyPemasukan');
+            if (!selectEl || !tbody) return;
+
+            const paidEvents = allEvents.filter(e => (parseInt(e.price) || 0) > 0);
+
+            // Isi opsi bulan secara otomatis dari data acara
+            const currentVal = selectEl.value || 'ALL';
+            const monthSet = new Set(paidEvents.map(getEventMonthKey));
+            const sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+
+            selectEl.innerHTML = `<option value="ALL">Semua Bulan</option>` +
+                sortedMonths.map(k => `<option value="${k}">${formatMonthLabel(k)}</option>`).join('');
+            selectEl.value = monthSet.has(currentVal) ? currentVal : 'ALL';
+
+            // Hitung total semua bulan yang dicentang (default: true jika belum pernah diatur)
+            let allTimeTotal = 0;
+            paidEvents.forEach(e => {
+                if (e.countAsRevenue !== false) allTimeTotal += (parseInt(e.price) || 0);
+            });
+
+            // Filter sesuai bulan terpilih
+            const chosenMonth = selectEl.value;
+            const filtered = chosenMonth === 'ALL'
+                ? paidEvents
+                : paidEvents.filter(e => getEventMonthKey(e) === chosenMonth);
+
+            let selectedTotal = 0;
+            let selectedCount = 0;
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Tidak ada transaksi berbayar di bulan ini.</td></tr>';
+            } else {
+                filtered.forEach(e => {
+                    const price = parseInt(e.price) || 0;
+                    const isChecked = e.countAsRevenue !== false;
+                    if (isChecked) {
+                        selectedTotal += price;
+                        selectedCount++;
+                    }
+                    const owner = getOwnerDisplay(e);
+                    const quotaLabel = e.quota === 9999 ? 'Tak Terbatas' : `${e.quota || 5} Orang`;
+                    const photoLabel = (e.guestPhotoLimit === 9999 || e.guestPhotoLimit === 'unlimited') ? '∞ Foto' : `${e.guestPhotoLimit || 5} Foto`;
+
+                    tbody.innerHTML += `
+                        <tr style="${isChecked ? '' : 'opacity: 0.55;'}">
+                            <td style="text-align: center;">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleHitungPemasukan('${e.id}', this.checked)" style="width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer;">
+                            </td>
+                            <td>${e.date || e.eventDate || '-'}</td>
+                            <td>
+                                <b>${e.eventName || 'Acara'}</b><br>
+                                <span style="color:var(--text-muted); font-size:0.78rem;">${owner.email}</span>
+                            </td>
+                            <td>${quotaLabel} • ${photoLabel}</td>
+                            <td>${getStatusBadge(e.status, e)}</td>
+                            <td><b style="color:${isChecked ? 'var(--accent)' : 'var(--text-muted)'};">Rp ${price.toLocaleString('id-ID')}</b></td>
+                        </tr>
+                    `;
+                });
+            }
+
+            document.getElementById('revSelectedTotal').innerText = `Rp ${selectedTotal.toLocaleString('id-ID')}`;
+            document.getElementById('revSelectedCount').innerText = `${selectedCount} / ${filtered.length}`;
+            document.getElementById('revAllTimeTotal').innerText = `Rp ${allTimeTotal.toLocaleString('id-ID')}`;
+
+            // Ikut perbarui kartu Potensi / Total Pendapatan di atas dengan angka real saja
+            const mainIncomeEl = document.getElementById('statIncome');
+            if (mainIncomeEl) mainIncomeEl.innerText = `Rp ${allTimeTotal.toLocaleString('id-ID')}`;
+        }
+
+        async function toggleHitungPemasukan(eventId, isChecked) {
+            try {
+                await db.collection('events').doc(eventId).update({
+                    countAsRevenue: !!isChecked
+                });
+            } catch (err) {
+                alert('Gagal memperbarui status pemasukan: ' + err.message);
+            }
+        }
+
+        async function setSemuaChecklistPemasukan(checkedVal) {
+            const selectEl = document.getElementById('filterBulanPemasukan');
+            const chosenMonth = selectEl ? selectEl.value : 'ALL';
+            const targets = allEvents.filter(e => {
+                const isPaid = (parseInt(e.price) || 0) > 0;
+                if (!isPaid) return false;
+                return chosenMonth === 'ALL' ? true : getEventMonthKey(e) === chosenMonth;
+            });
+
+            if (targets.length === 0) return;
+            try {
+                const batch = db.batch();
+                targets.forEach(e => {
+                    batch.update(db.collection('events').doc(e.id), { countAsRevenue: !!checkedVal });
+                });
+                await batch.commit();
+            } catch (err) {
+                alert('Gagal memperbarui semua checklist: ' + err.message);
+            }
+        }
         function keluarAdmin() {
             auth.signOut().then(() => {
                 window.location.href = 'index.html';
