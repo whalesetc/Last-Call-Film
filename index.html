@@ -2872,10 +2872,17 @@
             currentUser = user;
             const navMenu = document.getElementById('navMenu');
             if (user) {
+                                let savedDeviceId = localStorage.getItem('memoircam_device_id');
+                if (!savedDeviceId) {
+                    savedDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+                    localStorage.setItem('memoircam_device_id', savedDeviceId);
+                }
+
                 db.collection('members').doc(user.uid).set({
                     uid: user.uid,
                     email: user.email,
                     name: user.displayName || user.email.split('@')[0],
+                    deviceId: savedDeviceId,
                     lastOnline: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
 
