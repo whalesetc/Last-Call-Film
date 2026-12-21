@@ -698,7 +698,8 @@
                     let st = (d.status || '').toString().toLowerCase();
                     if(st === 'pending' || st === 'menunggu' || st === '') pendingCount++;
 
-                    if(d.upgradePending === true) {
+                                        const isNewPaidPending = (st === 'pending' || st === 'menunggu' || st === '') && ((d.pendingQuota && d.pendingQuota > 0) || (d.pendingPhotoLimit && d.pendingPhotoLimit > 0));
+                    if (d.upgradePending === true || isNewPaidPending) {
                         upgradePendingCount++;
                     }
                 });
@@ -846,7 +847,11 @@
             tbody.innerHTML = '';
 
             let upgradeEvents = allEvents
-                .filter(e => e.upgradePending === true)
+    .filter(e => {
+        const st = (e.status || '').toString().toLowerCase();
+        const isNewPaidPending = (st === 'pending' || st === 'menunggu') && ((e.pendingQuota && e.pendingQuota > 0) || (e.pendingPhotoLimit && e.pendingPhotoLimit > 0));
+        return e.upgradePending === true || isNewPaidPending;
+    })
                 .sort((a, b) => getTimestampMs(b.upgradeRequestedAt || b.createdAt) - getTimestampMs(a.upgradeRequestedAt || a.createdAt));
 
             if(upgradeEvents.length === 0) {
