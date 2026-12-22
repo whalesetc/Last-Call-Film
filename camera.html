@@ -1353,28 +1353,45 @@
             }
         });
 
-        async function simpanNamaTamu() {
-            const quotaCheck = await cekKuotaAcaraUntukPerangkatBaru();
-            if (!quotaCheck.alreadyRegistered && quotaCheck.isFull) {
-                setQuotaFullState(true);
-                alert(translations[currentLang].quotaFullMsg);
-                return;
-            }
-
-            const input = document.getElementById('inputGuestName').value.trim();
+                async function simpanNamaTamu() {
+            const inputEl = document.getElementById('inputGuestName');
+            const input = inputEl.value.trim();
             if (!input) {
                 alert(currentLang === 'en' ? "Please enter your name!" : "Silakan masukkan nama Anda terlebih dahulu!");
                 return;
             }
+
+            const btn = document.querySelector('#guestNameModal .btn-custom-primary');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = currentLang === 'en' ? "Processing..." : "Memproses...";
+            }
+
+            // Simpan nama secara lokal dan tutup modal langsung agar terasa instan
             guestName = input;
             setStorageItem(`tlc_guest_name_${storageScope}`, guestName);
-            await muatKuotaPerangkat(totalPhotoLimit);
             document.getElementById('guestNameModal').style.display = 'none';
             if (currentEventData) {
                 updateEventStatusDisplay(currentEventData);
             }
-            await catatKehadiranTamu(guestName);
             lockViewportPosition();
+
+            try {
+                const quotaCheck = await cekKuotaAcaraUntukPerangkatBaru();
+                if (!quotaCheck.alreadyRegistered && quotaCheck.isFull) {
+                    setQuotaFullState(true);
+                    alert(translations[currentLang].quotaFullMsg);
+                    return;
+                }
+
+                await muatKuotaPerangkat(totalPhotoLimit);
+                await catatKehadiranTamu(guestName);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = translations[currentLang].startCameraBtn;
+                }
+            }
         }
 
         async function catatKehadiranTamu(nama) {
