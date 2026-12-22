@@ -671,26 +671,16 @@
         let currentEventData = null;
         let guestName = (getStorageItem(`tlc_guest_name_${storageScope}`) || '').trim();
 
-        function buatDeviceFingerprint() {
+                function buatDeviceFingerprint() {
             try {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                ctx.textBaseline = 'top';
-                ctx.font = '14px Arial';
-                ctx.fillStyle = '#5C4738';
-                ctx.fillText('memoircam-fp-v1', 2, 2);
-                const canvasSig = canvas.toDataURL().slice(-64);
-
                 const raw = [
-                    screen.width,
-                    screen.height,
+                    Math.min(screen.width, screen.height),
+                    Math.max(screen.width, screen.height),
                     screen.colorDepth,
-                    window.devicePixelRatio || 1,
                     navigator.hardwareConcurrency || 0,
                     navigator.language || '',
                     Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-                    navigator.platform || '',
-                    canvasSig
+                    navigator.platform || ''
                 ].join('|');
 
                 let hash = 5381;
