@@ -704,8 +704,8 @@
             }
         }
 
+                const fpId = buatDeviceFingerprint();
         let deviceId = getStorageItem(`tlc_device_id_${storageScope}`);
-        const fpId = buatDeviceFingerprint();
         if (!deviceId) {
             deviceId = fpId || ('dev_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now());
             setStorageItem(`tlc_device_id_${storageScope}`, deviceId);
@@ -1344,7 +1344,7 @@
                 }
                 sinkronkanAntreanLokalKamera();
 
-                if (!guestName && quotaCheck.alreadyRegistered && quotaCheck.guestData && quotaCheck.guestData.name) {
+                                if (quotaCheck.alreadyRegistered && quotaCheck.guestData && quotaCheck.guestData.name) {
                     guestName = quotaCheck.guestData.name;
                     setStorageItem(`tlc_guest_name_${storageScope}`, guestName);
                 }
