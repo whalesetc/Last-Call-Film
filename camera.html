@@ -1194,12 +1194,13 @@
                 const maxGuests = ev.quota === 9999 ? 9999 : Math.max(1, parseInt(ev.quota || 5, 10));
                 const guestSnap = await tx.get(guestRef);
 
-                if (guestSnap.exists) {
+                                if (guestSnap.exists) {
                     const existingGuest = guestSnap.data() || {};
                     const finalName = (namaTamu || existingGuest.name || guestName || 'Tamu').trim();
                     tx.set(guestRef, {
                         name: finalName,
                         deviceId: deviceId,
+                        fpId: fpId || '',
                         lastActiveAt: firebase.firestore.FieldValue.serverTimestamp()
                     }, { merge: true });
 
@@ -1218,11 +1219,12 @@
 
                 const cleanName = (namaTamu || guestName || 'Tamu').trim();
                 const nextJoined = currentJoinedCount + 1;
-                const nextRemaining = maxGuests === 9999 ? 9999 : Math.max(0, maxGuests - nextJoined);
+                                const nextRemaining = maxGuests === 9999 ? 9999 : Math.max(0, maxGuests - nextJoined);
 
                 tx.set(guestRef, {
                     name: cleanName,
                     deviceId: deviceId,
+                    fpId: fpId || '',
                     joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
                     lastActiveAt: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
