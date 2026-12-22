@@ -694,10 +694,13 @@
             }
         }
 
-                const fpId = buatDeviceFingerprint();
+                        const fpId = buatDeviceFingerprint();
         let deviceId = getStorageItem(`tlc_device_id_${storageScope}`);
-        if (!deviceId) {
-            deviceId = fpId || ('dev_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now());
+        if (fpId) {
+            deviceId = fpId;
+            setStorageItem(`tlc_device_id_${storageScope}`, deviceId);
+        } else if (!deviceId) {
+            deviceId = 'dev_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now();
             setStorageItem(`tlc_device_id_${storageScope}`, deviceId);
         }
 
@@ -813,7 +816,7 @@
             perbaruiTampilanKuota();
         }
 
-        async function cekKuotaAcaraUntukPerangkatBaru() {
+                async function cekKuotaAcaraUntukPerangkatBaru() {
             if (!eventId || !deviceId) return { isFull: false, alreadyRegistered: false };
 
             const eventRef = db.collection('events').doc(eventId);
@@ -827,6 +830,26 @@
 
             if (guestSnap.exists) {
                 return { isFull: false, alreadyRegistered: true, guestData: guestSnap.data() || {} };
+            }
+
+            if (fpId) {
+                let foundGuest = null;
+                let foundDocId = null;
+                guestsCollectionSnap.forEach((doc) => {
+                    const d = doc.data() || {};
+                    if (doc.id === fpId || d.deviceId === fpId || d.fpId === fpId) {
+                        foundGuest = d;
+                        foundDocId = doc.id;
+                    }
+                });
+                if (foundGuest) {
+                    deviceId = foundGuest.deviceId || foundDocId || fpId;
+                    setStorageItem(`tlc_device_id_${storageScope}`, deviceId);
+                    if (foundGuest.name) {
+                        setStorageItem(`tlc_guest_name_${storageScope}`, foundGuest.name);
+                    }
+                    return { isFull: false, alreadyRegistered: true, guestData: foundGuest };
+                }
             }
             if (fpId) {
                 let foundGuest = null;
