@@ -828,7 +828,20 @@
             if (guestSnap.exists) {
                 return { isFull: false, alreadyRegistered: true, guestData: guestSnap.data() || {} };
             }
-
+            if (fpId) {
+                let foundGuest = null;
+                guestsCollectionSnap.forEach((doc) => {
+                    const d = doc.data() || {};
+                    if (doc.id === fpId || d.deviceId === fpId || d.fpId === fpId) {
+                        foundGuest = d;
+                    }
+                });
+                if (foundGuest) {
+                    deviceId = foundGuest.deviceId || fpId;
+                    setStorageItem(`tlc_device_id_${storageScope}`, deviceId);
+                    return { isFull: false, alreadyRegistered: true, guestData: foundGuest };
+                }
+            }
             if (!eventSnap.exists) {
                 return { isFull: true, alreadyRegistered: false };
             }
