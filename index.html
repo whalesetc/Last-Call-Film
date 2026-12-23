@@ -514,11 +514,14 @@
 </div>
         
         <div class="nav-right-container">
-            <div class="lang-selector">
-                <button class="lang-btn active" id="langIdBtn" onclick="changeLanguage('id')">ID</button>
-                <span style="color: var(--border-color);">|</span>
-                <button class="lang-btn" id="langEnBtn" onclick="changeLanguage('en')">EN</button>
-            </div>
+            <a href="reseller.html" class="reseller-only-link" style="font-size: 0.78rem; font-weight: 500; color: var(--text-main, #5C4738); text-decoration: none; margin-right: 14px; padding: 6px 12px; border: 1px solid rgba(92,71,56,0.22); border-radius: 999px; transition: all 0.2s ease;">
+    Reseller
+</a>
+<div class="lang-selector">
+    <button class="lang-btn active" id="langIdBtn" onclick="changeLanguage('id')">ID</button>
+    <span style="color: var(--border-color);">|</span>
+    <button class="lang-btn" id="langEnBtn" onclick="changeLanguage('en')">EN</button>
+</div>
             
             <div id="navMenu">
                 <button class="btn-primary" onclick="bukaAuthModal()" data-i18n="loginBtn">Masuk / Daftar</button>
@@ -645,9 +648,11 @@
             </form>
         </div>
 
-        <div class="ed-footer-bar">
+                <div class="ed-footer-bar">
             <span>memoircam</span>
-            <div style="display: flex; gap: 16px;">
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <a href="reseller.html" class="reseller-only-link" style="color: var(--text-muted); text-decoration: none;">Gabung Reseller White-Label</a>
+                <a href="reseller.html#login" class="reseller-only-link" style="color: var(--text-muted); text-decoration: none;">Login Reseller</a>
                 <a href="#" onclick="bukaCaraKerjaModal(); return false;" style="color: var(--text-muted); text-decoration: none;" data-i18n="howItWorksBtn">Cara Kerja</a>
                 <a href="#" onclick="bukaAuthModal(); return false;" style="color: var(--text-muted); text-decoration: none;" data-i18n="tabLogin">Masuk</a>
             </div>
@@ -3564,6 +3569,17 @@ function downloadQrCard() {
         tempImg.src = qrImg.src;
     }
 }    
+    </script>
+    </script>
+        (function() {
+            const hostSekarang = window.location.hostname.replace(/^www\./, '').toLowerCase();
+            const isDomainUtama = (hostSekarang === 'memoircam.web.id' || hostSekarang === 'localhost' || hostSekarang === '127.0.0.1');
+            if (!isDomainUtama) {
+                document.querySelectorAll('.reseller-only-link').forEach(el => {
+                    el.style.display = 'none';
+                });
+            }
+        })();
     </script>
 </body>
 </html>
