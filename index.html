@@ -1571,41 +1571,12 @@
             }
         }
 
-        function initEditPhotoLimitPaymentTrigger() {
+                function initEditPhotoLimitPaymentTrigger() {
+            // Tidak lagi langsung mengarahkan ke halaman pembayaran.
+            // User bebas memilih kuota tamu & batas jepret dulu, lalu bayar sekaligus saat tekan "Simpan Pengaturan".
             const radios = document.querySelectorAll('input[name="editGuestPhotoLimitOption"]');
             radios.forEach((radio) => {
-                radio.onchange = () => {
-                    if (!radio.checked) return;
-                    const eventId = document.getElementById('editEventId').value;
-                    const currentEventObj = daftarAcaraGlobal.find(ev => ev.id === eventId);
-                    if (!eventId || !currentEventObj) return;
-
-                    const selectedKey = radio.value === 'unlimited' ? 'unlimited' : (parseInt(radio.value, 10) || 5);
-                    const targetStored = selectedKey === 'unlimited' ? 9999 : selectedKey;
-                    const currentStored = (currentEventObj.guestPhotoLimit === 'unlimited' || Number(currentEventObj.guestPhotoLimit) === 9999)
-                        ? 9999
-                        : (parseInt(currentEventObj.guestPhotoLimit, 10) || 5);
-
-                    const price = getPhotoLimitPrice(selectedKey);
-                    if (price > 0 && targetStored > currentStored) {
-                        const photoUnitStr = currentLang === 'en' ? 'Photos' : 'Foto';
-                        const labelLimit = selectedKey === 'unlimited'
-                            ? (currentLang === 'en' ? 'Unlimited Photos per Guest' : 'Foto Tak Terbatas per Tamu')
-                            : `${selectedKey} ${photoUnitStr} per Tamu`;
-
-                        pendingPaymentInfo = {
-                            type: currentLang === 'en' ? 'Photo Limit Upgrade' : 'Upgrade Batas Foto',
-                            eventId: eventId,
-                            name: currentEventObj.eventName || 'Event',
-                            package: `${labelLimit} (Rp ${price.toLocaleString('id-ID')})`,
-                            price: price,
-                            targetQuota: currentEventObj.quota || 5,
-                            addedQuota: 0,
-                            targetPhotoLimit: targetStored
-                        };
-                        tampilkanHalamanPembayaran();
-                    }
-                };
+                radio.onchange = () => {};
             });
         }
 
@@ -2833,24 +2804,41 @@
                     const currentData = doc.exists ? (doc.data() || {}) : {};
                     const joinedCount = parseInt(currentData.joinedDeviceCount || 0, 10);
 
-                    if (pendingPaymentInfo.type === 'Upgrade Kuota' || pendingPaymentInfo.type === 'Quota Upgrade') {
+                                        if (
+                        pendingPaymentInfo.type === 'Upgrade Kuota' ||
+                        pendingPaymentInfo.type === 'Quota Upgrade' ||
+                        pendingPaymentInfo.type === 'Upgrade Kuota & Batas Foto' ||
+                        pendingPaymentInfo.type === 'Quota & Photo Limit Upgrade'
+                    ) {
                         let currentQuota = parseInt(currentData.quota || 5, 10);
                         let added = pendingPaymentInfo.addedQuota || parseInt(currentData.pendingQuota || 0, 10) || 0;
                         let newQuota = added === 9999 ? 9999 : currentQuota + added;
                         let newRemaining = newQuota === 9999 ? 9999 : Math.max(0, newQuota - joinedCount);
-                        await eventRef.update({
+
+                        const upgradeUpdate = {
                             quota: newQuota,
                             remainingQuota: newRemaining,
                             upgradePending: false,
+                            quotaUpgradePending: false,
                             pendingQuota: 0,
                             pendingPrice: 0,
                             status: "Aktif"
-                        });
-                        showToast(currentLang === 'en' ? "Quota successfully upgraded!" : "Kuota berhasil di-upgrade!");
+                        };
+                        if (pendingPaymentInfo.targetPhotoLimit !== null && pendingPaymentInfo.targetPhotoLimit !== undefined) {
+                            upgradeUpdate.guestPhotoLimit = pendingPaymentInfo.targetPhotoLimit;
+                            upgradeUpdate.photoLimitUpgradePending = false;
+                            upgradeUpdate.pendingPhotoLimit = 0;
+                        }
+                        await eventRef.update(upgradeUpdate);
+                        showToast(currentLang === 'en' ? "Upgrade successful!" : "Upgrade berhasil diaktifkan!");
                     } else if (pendingPaymentInfo.type === 'Upgrade Batas Foto' || pendingPaymentInfo.type === 'Photo Limit Upgrade') {
                         const newPhotoLimit = pendingPaymentInfo.targetPhotoLimit || 9999;
                         await eventRef.update({
                             guestPhotoLimit: newPhotoLimit,
+                            upgradePending: false,
+                            photoLimitUpgradePending: false,
+                            pendingPhotoLimit: 0,
+                            pendingPrice: 0,
                             status: "Aktif"
                         });
                         showToast(currentLang === 'en' ? "Photo limit upgraded!" : "Batas foto per tamu berhasil di-upgrade!");
@@ -3170,13 +3158,16 @@
             }
         });
 
-        document.getElementById('editEventForm').addEventListener('submit', async (e) => {
+                document.getElementById('editEventForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('btnUpdateEvent');
-            btn.innerText = currentLang === 'en' ? "Saving..." : "Menyimpan..."; btn.disabled = true;
+            btn.innerText = currentLang === 'en' ? "Saving..." : "Menyimpan...";
+            btn.disabled = true;
 
             const eventId = document.getElementById('editEventId').value;
             const currentEventObj = daftarAcaraGlobal.find(ev => ev.id === eventId);
+
+            // 1. Cek upgrade Batas Jepret per Tamu
             const selectedEditLimit = getSelectedPhotoLimitValue('editGuestPhotoLimitOption');
             const editLimitStored = selectedEditLimit === 'unlimited' ? 9999 : selectedEditLimit;
             const currentStoredLimit = currentEventObj
@@ -3188,11 +3179,28 @@
             const limitUpgradePrice = getPhotoLimitPrice(selectedEditLimit);
             const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > currentStoredLimit;
 
-                                                            let updateData = {
+            // 2. Cek upgrade Kuota Tamu (dropdown di atas)
+            const upgradeVal = document.getElementById('upgradePackage')?.value || '';
+            let needsQuotaPayment = false;
+            let addedQuota = 0;
+            let quotaUpgradePrice = 0;
+            if (upgradeVal) {
+                const parts = upgradeVal.split('|');
+                addedQuota = parseInt(parts[0], 10) || 0;
+                quotaUpgradePrice = parseInt(parts[1], 10) || 0;
+                if (addedQuota > 0 && quotaUpgradePrice > 0) {
+                    needsQuotaPayment = true;
+                }
+            }
+
+            const totalUpgradePrice = (needsQuotaPayment ? quotaUpgradePrice : 0) + (needsPhotoLimitPayment ? limitUpgradePrice : 0);
+            const needsAnyPayment = needsQuotaPayment || needsPhotoLimitPayment;
+
+            let updateData = {
                 eventType: document.querySelector('input[name="editEventType"]:checked')?.value || 'Wedding',
                 eventName: document.getElementById('editEventName').value.trim(),
-                bgPreset: document.getElementById('selectedPresetBg')?.value || '',
-                wallpaperBlur: document.querySelector('input[name="wallpaperBlur"]:checked')?.value || 'blur',
+                bgPreset: document.getElementById('editSelectedPresetBg')?.value || '',
+                wallpaperBlur: document.querySelector('input[name="editWallpaperBlur"]:checked')?.value || 'blur',
                 ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                 startTime: document.getElementById('editStartTime').value,
                 endTime: document.getElementById('editEndTime').value,
@@ -3204,51 +3212,69 @@
                 wallpaperUrl: selectedEditWallpaperUrl
             };
 
+            if (needsAnyPayment) {
+                updateData.upgradePending = true;
+                updateData.pendingPrice = totalUpgradePrice;
+                updateData.ownerEmail = currentUser ? (currentUser.email || '') : '';
+                updateData.ownerName = currentUser ? (currentUser.displayName || '') : '';
+                updateData.upgradeRequestedAt = firebase.firestore.FieldValue.serverTimestamp();
+                if (needsQuotaPayment) {
+                    updateData.quotaUpgradePending = true;
+                    updateData.pendingQuota = addedQuota;
+                }
+                if (needsPhotoLimitPayment) {
+                    updateData.photoLimitUpgradePending = true;
+                    updateData.pendingPhotoLimit = editLimitStored;
+                }
+            }
+
             const fileEdit = document.getElementById('editWallpaperFile').files[0];
-            if(fileEdit) {
-                const fd = new FormData(); fd.append('image', fileEdit);
+            if (fileEdit) {
+                const fd = new FormData();
+                fd.append('image', fileEdit);
                 const res = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbApiKey}`, { method: 'POST', body: fd });
                 const r = await res.json();
-                if(r.success) updateData.wallpaperUrl = r.data.url;
+                if (r.success) updateData.wallpaperUrl = r.data.url;
             }
 
             try {
                 await db.collection('events').doc(eventId).update(updateData);
                 showToast(currentLang === 'en' ? "Settings successfully updated!" : "Pengaturan berhasil diperbarui!");
                 await muatAcaraSaya();
-                if (needsPhotoLimitPayment) {
+
+                if (needsAnyPayment) {
+                    const unitStr = currentLang === 'en' ? 'People' : 'Orang';
                     const photoUnitStr = currentLang === 'en' ? 'Photos' : 'Foto';
-                    const labelLimit = selectedEditLimit === 'unlimited'
-                        ? (currentLang === 'en' ? 'Unlimited Photos per Guest' : 'Foto Tak Terbatas per Tamu')
-                        : `${selectedEditLimit} ${photoUnitStr} per Tamu`;
-                                            db.collection('events').doc(eventId).update({
-                            upgradePending: true,
-                            photoLimitUpgradePending: true,
-                            pendingPhotoLimit: targetStored,
-                            pendingPrice: price,
-                            ownerEmail: currentUser ? (currentUser.email || '') : '',
-                            ownerName: currentUser ? (currentUser.displayName || '') : '',
-                            upgradeRequestedAt: firebase.firestore.FieldValue.serverTimestamp()
-                        }).catch(err => console.error("Gagal mencatat request upgrade foto:", err));
+                    const descParts = [];
 
-                        currentEventObj.upgradePending = true;
-                        currentEventObj.photoLimitUpgradePending = true;
-                        currentEventObj.pendingPhotoLimit = targetStored;
-                        currentEventObj.pendingPrice = price;
+                    if (needsQuotaPayment) {
+                        descParts.push(addedQuota === 9999
+                            ? (currentLang === 'en' ? 'Unlimited Guests' : 'Tamu Tak Terbatas')
+                            : `+ ${addedQuota} ${unitStr}`);
+                    }
+                    if (needsPhotoLimitPayment) {
+                        descParts.push(selectedEditLimit === 'unlimited'
+                            ? (currentLang === 'en' ? 'Unlimited Photos/Guest' : 'Foto Tak Terbatas/Tamu')
+                            : `${selectedEditLimit} ${photoUnitStr}/Tamu`);
+                    }
 
-                        pendingPaymentInfo = {
-                            type: currentLang === 'en' ? 'Photo Limit Upgrade' : 'Upgrade Batas Foto',
-                            eventId: eventId,
-                            name: currentEventObj.eventName || 'Event',
-                            package: `${labelLimit} (Rp ${price.toLocaleString('id-ID')})`,
-                            price: price,
-                            targetQuota: currentEventObj.quota || 5,
-                            addedQuota: 0,
-                            targetPhotoLimit: targetStored
-                        };
-                        tampilkanHalamanPembayaran();
+                    pendingPaymentInfo = {
+                        type: (needsQuotaPayment && needsPhotoLimitPayment)
+                            ? (currentLang === 'en' ? 'Quota & Photo Limit Upgrade' : 'Upgrade Kuota & Batas Foto')
+                            : (needsQuotaPayment
+                                ? (currentLang === 'en' ? 'Quota Upgrade' : 'Upgrade Kuota')
+                                : (currentLang === 'en' ? 'Photo Limit Upgrade' : 'Upgrade Batas Foto')),
+                        eventId: eventId,
+                        name: updateData.eventName || (currentEventObj ? currentEventObj.eventName : 'Event'),
+                        package: descParts.join(' + '),
+                        price: totalUpgradePrice,
+                        targetQuota: currentEventObj ? (currentEventObj.quota || 5) : 5,
+                        addedQuota: needsQuotaPayment ? addedQuota : 0,
+                        targetPhotoLimit: needsPhotoLimitPayment ? editLimitStored : null
+                    };
+                    tampilkanHalamanPembayaran();
                 }
-            } catch(err) {
+            } catch (err) {
                 showToast((currentLang === 'en' ? "Failed to update: " : "Gagal memperbarui: ") + err.message);
             } finally {
                 btn.innerText = currentLang === 'en' ? "Save Settings" : "Simpan Pengaturan";
