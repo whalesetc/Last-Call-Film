@@ -1554,7 +1554,7 @@
             return parseInt(checked.value, 10) || 5;
         }
 
-        function setSelectedPhotoLimitValue(radioName, limitVal) {
+                function setSelectedPhotoLimitValue(radioName, limitVal) {
             const targetVal = (limitVal === 'unlimited' || Number(limitVal) === 9999) ? 'unlimited' : String(limitVal || 5);
             const radios = document.querySelectorAll(`input[name="${radioName}"]`);
             let matched = false;
@@ -1569,6 +1569,34 @@
             if (!matched && radios.length > 0) {
                 radios[0].checked = true;
             }
+        }
+
+        function applyEditPhotoLimitLocks(currentLimitVal) {
+            const currentNumeric = (currentLimitVal === 'unlimited' || Number(currentLimitVal) === 9999)
+                ? 9999
+                : (parseInt(currentLimitVal, 10) || 5);
+
+            const radios = document.querySelectorAll('input[name="editGuestPhotoLimitOption"]');
+            radios.forEach(r => {
+                const optNumeric = r.value === 'unlimited' ? 9999 : (parseInt(r.value, 10) || 5);
+                const card = r.closest('.radio-card');
+
+                if (optNumeric < currentNumeric) {
+                    r.disabled = true;
+                    if (card) {
+                        card.style.opacity = '0.45';
+                        card.style.cursor = 'not-allowed';
+                        card.style.pointerEvents = 'none';
+                    }
+                } else {
+                    r.disabled = false;
+                    if (card) {
+                        card.style.opacity = '1';
+                        card.style.cursor = 'pointer';
+                        card.style.pointerEvents = 'auto';
+                    }
+                }
+            });
         }
 
                 function initEditPhotoLimitPaymentTrigger() {
@@ -2439,6 +2467,7 @@
                         document.getElementById('editEventDate').value = event.date || getTodayDateString();
             document.getElementById('editEventDate').disabled = true;
             setSelectedPhotoLimitValue('editGuestPhotoLimitOption', event.guestPhotoLimit || 5);
+                        applyEditPhotoLimitLocks(event.guestPhotoLimit || 5);
             initEditPhotoLimitPaymentTrigger();
             document.getElementById('editStartTime').value = event.startTime || "00:00";
             document.getElementById('editEndTime').value = event.endTime || "23:59";
@@ -3185,9 +3214,9 @@
                     : Math.max(currentStoredLimit, parseInt(currentEventObj.unlockedPhotoLimit, 10) || 5))
                 : 5;
 
-            const limitUpgradePrice = getPhotoLimitPrice(selectedEditLimit);
-            // Hanya perlu bayar jika memilih batas foto DI ATAS yang sudah pernah di-unlock
-            const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > unlockedLimit;
+                        const safeEditLimitStored = Math.max(currentStoredLimit, editLimitStored);
+            const limitUpgradePrice = getPhotoLimitPrice(safeEditLimitStored === 9999 ? 'unlimited' : safeEditLimitStored);
+            const needsPhotoLimitPayment = limitUpgradePrice > 0 && safeEditLimitStored > currentStoredLimit;
 
             // 2. Cek upgrade Kuota Tamu (dropdown di atas)
             const upgradeVal = document.getElementById('upgradePackage')?.value || '';
@@ -3214,7 +3243,7 @@
                 ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
                 startTime: document.getElementById('editStartTime').value,
                 endTime: document.getElementById('editEndTime').value,
-                guestPhotoLimit: needsPhotoLimitPayment ? currentStoredLimit : editLimitStored,
+                                guestPhotoLimit: needsPhotoLimitPayment ? currentStoredLimit : safeEditLimitStored,
                 waitingText: document.getElementById('editWaitingText').value,
                 privacy: document.querySelector('input[name="editPrivacy"]:checked').value,
                 defaultFilter: document.getElementById('editDefaultFilter').value,
