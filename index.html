@@ -2824,8 +2824,10 @@
                             pendingPrice: 0,
                             status: "Aktif"
                         };
-                        if (pendingPaymentInfo.targetPhotoLimit !== null && pendingPaymentInfo.targetPhotoLimit !== undefined) {
+                                                if (pendingPaymentInfo.targetPhotoLimit !== null && pendingPaymentInfo.targetPhotoLimit !== undefined) {
+                            const currentUnlocked = parseInt(currentData.unlockedPhotoLimit || currentData.guestPhotoLimit || 5, 10);
                             upgradeUpdate.guestPhotoLimit = pendingPaymentInfo.targetPhotoLimit;
+                            upgradeUpdate.unlockedPhotoLimit = Math.max(currentUnlocked, pendingPaymentInfo.targetPhotoLimit);
                             upgradeUpdate.photoLimitUpgradePending = false;
                             upgradeUpdate.pendingPhotoLimit = 0;
                         }
@@ -2833,8 +2835,10 @@
                         showToast(currentLang === 'en' ? "Upgrade successful!" : "Upgrade berhasil diaktifkan!");
                     } else if (pendingPaymentInfo.type === 'Upgrade Batas Foto' || pendingPaymentInfo.type === 'Photo Limit Upgrade') {
                         const newPhotoLimit = pendingPaymentInfo.targetPhotoLimit || 9999;
+                        const currentUnlocked = parseInt(currentData.unlockedPhotoLimit || currentData.guestPhotoLimit || 5, 10);
                         await eventRef.update({
                             guestPhotoLimit: newPhotoLimit,
+                            unlockedPhotoLimit: Math.max(currentUnlocked, newPhotoLimit),
                             upgradePending: false,
                             photoLimitUpgradePending: false,
                             pendingPhotoLimit: 0,
@@ -3168,16 +3172,22 @@
             const currentEventObj = daftarAcaraGlobal.find(ev => ev.id === eventId);
 
             // 1. Cek upgrade Batas Jepret per Tamu
-            const selectedEditLimit = getSelectedPhotoLimitValue('editGuestPhotoLimitOption');
+                        const selectedEditLimit = getSelectedPhotoLimitValue('editGuestPhotoLimitOption');
             const editLimitStored = selectedEditLimit === 'unlimited' ? 9999 : selectedEditLimit;
             const currentStoredLimit = currentEventObj
                 ? ((currentEventObj.guestPhotoLimit === 'unlimited' || Number(currentEventObj.guestPhotoLimit) === 9999)
                     ? 9999
                     : (parseInt(currentEventObj.guestPhotoLimit, 10) || 5))
                 : 5;
+            const unlockedLimit = currentEventObj
+                ? ((currentEventObj.unlockedPhotoLimit === 'unlimited' || Number(currentEventObj.unlockedPhotoLimit) === 9999)
+                    ? 9999
+                    : Math.max(currentStoredLimit, parseInt(currentEventObj.unlockedPhotoLimit, 10) || 5))
+                : 5;
 
             const limitUpgradePrice = getPhotoLimitPrice(selectedEditLimit);
-            const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > currentStoredLimit;
+            // Hanya perlu bayar jika memilih batas foto DI ATAS yang sudah pernah di-unlock
+            const needsPhotoLimitPayment = limitUpgradePrice > 0 && editLimitStored > unlockedLimit;
 
             // 2. Cek upgrade Kuota Tamu (dropdown di atas)
             const upgradeVal = document.getElementById('upgradePackage')?.value || '';
