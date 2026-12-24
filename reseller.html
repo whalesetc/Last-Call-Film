@@ -73,10 +73,38 @@
         .dash-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
         .status-pill { background: var(--accent); color: #FAF6EE; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
         .status-pill.pending { background: #B86B35; }
-        .pending-banner { background: #FFF5E8; border: 1px solid #D99B66; color: #6E3B16; border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; font-size: 0.88rem; display: none; }
+        .pending-banner { background: #FFF5E8; border: 1px solid #D99B66; color: #6E3B16; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; font-size: 0.88rem; display: none; }
+        .countdown-box { margin-top: 8px; padding: 8px 12px; background: #FCEBD5; border: 1px solid #D99B66; border-radius: 8px; font-size: 0.82rem; color: #6E3B16; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+        .change-tier-row { margin-top: 12px; display: none; gap: 8px; flex-wrap: wrap; align-items: center; }
+
         .dash-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 22px; }
         @media(max-width: 820px) { .dash-grid { grid-template-columns: 1fr; } }
         .logo-preview { width: 90px; height: 90px; border-radius: 10px; border: 1px dashed var(--border-color); object-fit: contain; background: #FFFDF9; display: block; margin-bottom: 10px; padding: 6px; }
+
+        /* === HALAMAN METODE PEMBAYARAN (seperti index.html) === */
+        .pay-wrap { max-width: 480px; margin: 10px auto 30px auto; text-align: center; }
+        .pay-summary-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 22px 20px; margin-bottom: 18px; box-shadow: 0 8px 20px rgba(43,35,29,0.06); }
+        .pay-total-val { font-size: 1.95rem; font-weight: 700; color: #A66A5E; margin: 4px 0; }
+        .pay-total-usd { font-size: 1.1rem; font-weight: 500; color: #6E6259; }
+        .pay-desc { font-size: 0.86rem; color: var(--text-light); margin-top: 4px; }
+        .pay-deadline { font-size: 0.78rem; color: #9E3B33; font-weight: 600; margin-top: 8px; }
+
+        .pay-btn-stack { display: flex; flex-direction: column; gap: 11px; }
+        .pay-btn { width: 100%; padding: 13px 16px; border-radius: 8px; font-size: 0.92rem; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .pay-btn-qris { background: #5C4738; color: #FAF6EE; }
+        .pay-btn-qris:hover { background: #463529; }
+        .pay-btn-paypal { background: #FFC439; color: #003087; font-style: italic; font-size: 1.05rem; }
+        .pay-btn-paypal:hover { background: #F2B628; }
+        .pay-btn-card { background: #2C2E2F; color: #FFFFFF; }
+        .pay-btn-card:hover { background: #1D1F20; }
+        .pay-powered { font-size: 0.75rem; color: var(--text-muted); margin: 2px 0 4px 0; }
+        .pay-btn-crypto { background: #FFFDF9; color: #2B231D; border: 1px solid var(--border-color); font-size: 0.85rem; }
+        .pay-btn-crypto:hover { background: #EFE7D8; }
+        .pay-divider { font-size: 0.72rem; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); margin: 8px 0 2px 0; font-weight: 600; }
+        .pay-btn-wa { background: #A66A5E; color: #FAF6EE; font-size: 0.88rem; }
+        .pay-btn-wa:hover { background: #8E564B; }
+        .pay-btn-cancel { background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); font-size: 0.88rem; }
+        .pay-btn-cancel:hover { background: #EFE7D8; }
 
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -214,7 +242,7 @@
                         <label>Kata Sandi (min. 6 karakter)</label>
                         <input type="password" id="regPass" class="form-control" required minlength="6" placeholder="••••••••">
                     </div>
-                    <button type="submit" id="btnSubmitDaftar" class="btn-primary" style="width:100%;">Daftar & Lanjut Pembayaran</button>
+                    <button type="submit" id="btnSubmitDaftar" class="btn-primary" style="width:100%;">Daftar &amp; Pilih Pembayaran</button>
                 </form>
                 <button class="btn-outline" style="width:100%; margin-top:12px;" onclick="tampilkanLanding()">← Kembali Pilih Paket</button>
             </div>
@@ -236,14 +264,28 @@
 
             <div id="pendingBanner" class="pending-banner">
                 <strong>Akun Anda sedang menunggu pembayaran.</strong> Fitur white-label pada custom domain akan aktif otomatis setelah pembayaran selesai.<br>
-                <div style="margin:10px 0 12px 0; padding:10px 14px; background:#FFFFFF; border:1px solid rgba(217,155,102,0.55); border-radius:8px; display:inline-block; min-width:260px;">
-                    <div style="font-size:0.78rem; color:#6E6259;">Rincian Tagihan Paket Reseller:</div>
-                    <div style="font-size:0.95rem; font-weight:700; color:#2B231D;" id="pendingPaketDetail">-</div>
-                    <div style="font-size:1.15rem; font-weight:700; color:#A66A5E; margin-top:2px;" id="pendingTagihanTotal">Rp 0</div>
+                <div class="countdown-box" id="paymentCountdownBox">
+                    ⏳ Batas pembayaran: <span id="paymentDeadlineText">-</span> (<span id="paymentCountdownTimer">24:00:00</span>)
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" id="btnBayarResellerMidtrans" class="btn-primary" style="font-size:0.85rem; padding:9px 16px;" onclick="bayarResellerMidtrans()">💳 Bayar Sekarang (QRIS / VA / E-Wallet)</button>
+
+                <div style="margin:12px 0; padding:12px 16px; background:#FFFFFF; border:1px solid rgba(217,155,102,0.55); border-radius:10px; max-width:340px;">
+                    <div style="font-size:0.78rem; color:#6E6259;">Rincian Tagihan Paket Reseller:</div>
+                    <div style="font-size:0.96rem; font-weight:700; color:#2B231D;" id="pendingPaketDetail">-</div>
+                    <div style="font-size:1.25rem; font-weight:700; color:#A66A5E; margin-top:2px;" id="pendingTagihanTotal">Rp 0</div>
+                </div>
+
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn-primary" style="font-size:0.86rem; padding:10px 18px;" onclick="bukaHalamanPembayaran()">💳 Pilih Pembayaran</button>
+                    <button type="button" class="btn-outline" style="font-size:0.85rem; padding:9px 16px;" onclick="toggleGantiPaket()">🔄 Ganti Paket</button>
                     <button type="button" class="btn-outline" style="font-size:0.85rem; padding:9px 16px;" onclick="konfirmasiBayarWA()">Konfirmasi via WA</button>
+                </div>
+
+                <!-- OPSI GANTI PAKET SAAT PENDING -->
+                <div id="changeTierRow" class="change-tier-row">
+                    <span style="font-size:0.8rem; font-weight:600; color:#6E3B16;">Pilih paket baru:</span>
+                    <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;" onclick="gantiPaketPending('starter')">Starter (Rp 999rb/thn)</button>
+                    <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;" onclick="gantiPaketPending('pro')">Pro (Rp 1,9jt/thn)</button>
+                    <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;" onclick="gantiPaketPending('agency')">Agency (Rp 5,3jt/3 thn)</button>
                 </div>
             </div>
 
@@ -297,6 +339,49 @@
                 </div>
             </div>
         </div>
+
+        <!-- 4. HALAMAN METODE PEMBAYARAN (Tampilan seperti index.html) -->
+        <div id="paymentResellerSection" class="section">
+            <div class="pay-wrap">
+                <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:12px;">Pilih metode pembayaran di bawah ini.</p>
+
+                <div class="pay-summary-card">
+                    <div style="font-size:0.82rem; color:var(--text-muted);">Total Tagihan</div>
+                    <div class="pay-total-val" id="payTotalIdr">Rp 0 <span class="pay-total-usd" id="payTotalUsd">($0.00)</span></div>
+                    <div class="pay-desc" id="payPaketDesc">Aktivasi Reseller White-Label</div>
+                    <div class="pay-deadline" id="payDeadlineInfo">Batas waktu: -</div>
+                </div>
+
+                <div class="pay-btn-stack">
+                    <button type="button" id="btnPayMidtransSnap" class="pay-btn pay-btn-qris" onclick="bayarResellerMidtrans()">
+                        💳 Pay with QRIS, VA, E-Wallet
+                    </button>
+
+                    <button type="button" class="pay-btn pay-btn-paypal" onclick="bayarPayPal()">
+                        PayPal
+                    </button>
+
+                    <button type="button" class="pay-btn pay-btn-card" onclick="bayarPayPal()">
+                        ▭ Debit or Credit Card
+                    </button>
+                    <div class="pay-powered">Powered by <strong style="color:#003087; font-style:italic;">PayPal</strong></div>
+
+                    <button type="button" class="pay-btn pay-btn-crypto" onclick="bayarCryptoWA()">
+                        🪙 Pay with Crypto (USDT, SOL, ETH, BTC)
+                    </button>
+
+                    <div class="pay-divider">ATAU PEMBAYARAN MANUAL LOKAL</div>
+
+                    <button type="button" class="pay-btn pay-btn-wa" onclick="konfirmasiBayarWA()">
+                        Pembayaran Manual via WhatsApp
+                    </button>
+
+                    <button type="button" class="pay-btn pay-btn-cancel" onclick="kembaliKeDashboard()">
+                        Nanti Saja
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -310,6 +395,7 @@
         const auth = firebase.auth();
         const db = firebase.firestore();
         const ADMIN_WA = "6285111246036";
+        const USD_RATE = 15000;
 
         const RESELLER_PRICES = {
             starter: { label: 'Starter (1 Tahun)', price: 999000 },
@@ -320,6 +406,7 @@
         let currentResellerId = null;
         let currentResellerData = null;
         let selectedPaketLabel = '';
+        let paymentTimerInterval = null;
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -331,10 +418,12 @@
         function showSection(id) {
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
             document.getElementById(id).classList.add('active-section');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function tampilkanLanding() { showSection('landingReseller'); }
         function tampilkanLogin() { showSection('loginReseller'); }
+        function kembaliKeDashboard() { showSection('dashboardReseller'); }
 
         function bukaDaftarReseller(tier, label) {
             selectedPaketLabel = label;
@@ -390,6 +479,8 @@
                 const expDate = new Date();
                 expDate.setFullYear(expDate.getFullYear() + durationYears);
 
+                const deadlineDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
                 await db.collection('resellers').doc(targetUser.uid).set({
                     ownerEmail: finalEmail,
                     brandName: brandName,
@@ -398,18 +489,112 @@
                     logoUrl: '',
                     tier: tier,
                     status: 'pending',
+                    paymentDeadline: firebase.firestore.Timestamp.fromDate(deadlineDate),
                     expiredAt: firebase.firestore.Timestamp.fromDate(expDate),
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
 
-                showToast('Pendaftaran berhasil! Silakan selesaikan pembayaran.');
-                muatDataReseller(targetUser);
+                showToast('Pendaftaran berhasil! Silakan pilih metode pembayaran.');
+                await muatDataReseller(targetUser);
+                bukaHalamanPembayaran();
             } catch (err) {
                 showToast('Gagal daftar: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerText = 'Daftar & Lanjut Pembayaran';
+                btn.innerText = 'Daftar & Pilih Pembayaran';
             }
+        }
+
+        function toggleGantiPaket() {
+            const row = document.getElementById('changeTierRow');
+            row.style.display = row.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        async function gantiPaketPending(newTier) {
+            if (!currentResellerId || !RESELLER_PRICES[newTier]) return;
+            try {
+                const durationYears = newTier === 'agency' ? 3 : 1;
+                const expDate = new Date();
+                expDate.setFullYear(expDate.getFullYear() + durationYears);
+                const deadlineDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+                await db.collection('resellers').doc(currentResellerId).update({
+                    tier: newTier,
+                    paymentDeadline: firebase.firestore.Timestamp.fromDate(deadlineDate),
+                    expiredAt: firebase.firestore.Timestamp.fromDate(expDate)
+                });
+
+                currentResellerData.tier = newTier;
+                currentResellerData.paymentDeadline = firebase.firestore.Timestamp.fromDate(deadlineDate);
+                currentResellerData.expiredAt = firebase.firestore.Timestamp.fromDate(expDate);
+
+                document.getElementById('changeTierRow').style.display = 'none';
+                showToast('Paket berhasil diubah ke ' + RESELLER_PRICES[newTier].label + '.');
+                updatePendingUi();
+            } catch (err) {
+                showToast('Gagal mengganti paket: ' + err.message);
+            }
+        }
+
+        function updatePendingUi() {
+            if (!currentResellerData) return;
+            const tierKey = (currentResellerData.tier || 'starter').toLowerCase();
+            const paketInfo = RESELLER_PRICES[tierKey] || RESELLER_PRICES.starter;
+
+            document.getElementById('dashTierBadge').innerText = tierKey.toUpperCase();
+            const detailEl = document.getElementById('pendingPaketDetail');
+            const totalEl = document.getElementById('pendingTagihanTotal');
+            if (detailEl) detailEl.innerText = 'Paket ' + paketInfo.label;
+            if (totalEl) totalEl.innerText = 'Rp ' + paketInfo.price.toLocaleString('id-ID');
+
+            if (currentResellerData.expiredAt && currentResellerData.expiredAt.toDate) {
+                document.getElementById('dashExpired').innerText = currentResellerData.expiredAt.toDate().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            }
+
+            // Hitung batas waktu 24 jam
+            let deadlineDate = null;
+            if (currentResellerData.paymentDeadline && currentResellerData.paymentDeadline.toDate) {
+                deadlineDate = currentResellerData.paymentDeadline.toDate();
+            } else if (currentResellerData.createdAt && currentResellerData.createdAt.toDate) {
+                deadlineDate = new Date(currentResellerData.createdAt.toDate().getTime() + 24 * 60 * 60 * 1000);
+            } else {
+                deadlineDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            }
+
+            const deadlineStr = deadlineDate.toLocaleString('id-ID', {
+                weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+            document.getElementById('paymentDeadlineText').innerText = deadlineStr;
+            document.getElementById('payDeadlineInfo').innerText = 'Batas waktu pembayaran: ' + deadlineStr;
+
+            // Update halaman pembayaran
+            const usdVal = (paketInfo.price / USD_RATE).toFixed(2);
+            document.getElementById('payTotalIdr').innerHTML = `Rp ${paketInfo.price.toLocaleString('id-ID')} <span class="pay-total-usd">($${usdVal})</span>`;
+            document.getElementById('payPaketDesc').innerText = `Aktivasi Reseller White-Label - ${currentResellerData.brandName || ''} (${paketInfo.label})`;
+
+            if (paymentTimerInterval) clearInterval(paymentTimerInterval);
+            function tick() {
+                const diff = deadlineDate.getTime() - Date.now();
+                const timerEl = document.getElementById('paymentCountdownTimer');
+                if (!timerEl) return;
+                if (diff <= 0) {
+                    timerEl.innerText = 'Waktu habis — klik Ganti Paket untuk perbarui';
+                    clearInterval(paymentTimerInterval);
+                    return;
+                }
+                const hrs = Math.floor(diff / (1000 * 60 * 60));
+                const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const secs = Math.floor((diff % (1000 * 60)) / 1000);
+                timerEl.innerText = `${String(hrs).padStart(2, '0')}j ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}d`;
+            }
+            tick();
+            paymentTimerInterval = setInterval(tick, 1000);
+        }
+
+        function bukaHalamanPembayaran() {
+            updatePendingUi();
+            showSection('paymentResellerSection');
         }
 
         async function bayarResellerMidtrans() {
@@ -417,7 +602,7 @@
 
             const tier = (currentResellerData.tier || 'starter').toLowerCase();
             const paket = RESELLER_PRICES[tier] || RESELLER_PRICES.starter;
-            const btn = document.getElementById('btnBayarResellerMidtrans');
+            const btn = document.getElementById('btnPayMidtransSnap');
 
             btn.disabled = true;
             btn.innerText = 'Memproses...';
@@ -467,13 +652,33 @@
                 showToast('Gagal membuka pembayaran: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerText = '💳 Bayar Sekarang (QRIS / VA / E-Wallet)';
+                btn.innerText = '💳 Pay with QRIS, VA, E-Wallet';
             }
+        }
+
+        function bayarPayPal() {
+            if (!currentResellerData) return;
+            const tier = (currentResellerData.tier || 'starter').toLowerCase();
+            const paket = RESELLER_PRICES[tier] || RESELLER_PRICES.starter;
+            const usdVal = (paket.price / USD_RATE).toFixed(2);
+            const pesan = `Halo admin memoircam, saya ingin membayar Reseller White-Label via PayPal / Kartu ($${usdVal}):\n\n• Brand: ${currentResellerData.brandName || '-'}\n• Email: ${currentResellerData.ownerEmail || '-'}\n• Paket: ${paket.label}`;
+            window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(pesan)}`, '_blank');
+        }
+
+        function bayarCryptoWA() {
+            if (!currentResellerData) return;
+            const tier = (currentResellerData.tier || 'starter').toLowerCase();
+            const paket = RESELLER_PRICES[tier] || RESELLER_PRICES.starter;
+            const usdVal = (paket.price / USD_RATE).toFixed(2);
+            const pesan = `Halo admin memoircam, saya ingin membayar Reseller White-Label via Crypto (USDT/SOL/ETH/BTC ~ $${usdVal}):\n\n• Brand: ${currentResellerData.brandName || '-'}\n• Email: ${currentResellerData.ownerEmail || '-'}\n• Paket: ${paket.label}`;
+            window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(pesan)}`, '_blank');
         }
 
         function konfirmasiBayarWA() {
             if (!currentResellerData) return;
-            const pesan = `Halo admin memoircam, saya ingin konfirmasi pembayaran Reseller White-Label:\n\n• Brand: ${currentResellerData.brandName || '-'}\n• Email: ${currentResellerData.ownerEmail || '-'}\n• Paket: ${(currentResellerData.tier || 'starter').toUpperCase()}\n\nMohon aktivasi akun saya. Terima kasih.`;
+            const tier = (currentResellerData.tier || 'starter').toLowerCase();
+            const paket = RESELLER_PRICES[tier] || RESELLER_PRICES.starter;
+            const pesan = `Halo admin memoircam, saya ingin konfirmasi pembayaran Reseller White-Label:\n\n• Brand: ${currentResellerData.brandName || '-'}\n• Email: ${currentResellerData.ownerEmail || '-'}\n• Paket: ${paket.label} (Rp ${paket.price.toLocaleString('id-ID')})\n\nMohon aktivasi akun saya. Terima kasih.`;
             window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(pesan)}`, '_blank');
         }
 
@@ -490,6 +695,7 @@
         }
 
         function logout() {
+            if (paymentTimerInterval) clearInterval(paymentTimerInterval);
             auth.signOut().then(() => {
                 currentResellerId = null;
                 currentResellerData = null;
@@ -527,7 +733,6 @@
                 `;
 
                 document.getElementById('dashBrandTitle').innerText = currentResellerData.brandName || 'Dashboard Reseller';
-                document.getElementById('dashTierBadge').innerText = (currentResellerData.tier || 'starter').toUpperCase();
 
                 const statusVal = (currentResellerData.status || 'pending').toLowerCase();
                 const statusBadge = document.getElementById('dashStatusBadge');
@@ -537,16 +742,7 @@
                 const pendingBanner = document.getElementById('pendingBanner');
                 pendingBanner.style.display = statusVal === 'active' ? 'none' : 'block';
 
-                const tierKey = (currentResellerData.tier || 'starter').toLowerCase();
-                const paketInfo = RESELLER_PRICES[tierKey] || RESELLER_PRICES.starter;
-                const detailEl = document.getElementById('pendingPaketDetail');
-                const totalEl = document.getElementById('pendingTagihanTotal');
-                if (detailEl) detailEl.innerText = 'Paket ' + paketInfo.label;
-                if (totalEl) totalEl.innerText = 'Rp ' + paketInfo.price.toLocaleString('id-ID');
-
-                if (currentResellerData.expiredAt && currentResellerData.expiredAt.toDate) {
-                    document.getElementById('dashExpired').innerText = currentResellerData.expiredAt.toDate().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-                }
+                updatePendingUi();
 
                 document.getElementById('brandNameInput').value = currentResellerData.brandName || '';
                 document.getElementById('customDomainInput').value = currentResellerData.customDomain || '';
