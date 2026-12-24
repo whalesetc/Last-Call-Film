@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Program Reseller White-Label • memoircam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #F3ECE0;
+            --card-bg: #FAF6EE;
+            --text-light: #2B231D;
+            --text-muted: #6E6259;
+            --accent: #5C4738;
+            --secondary-accent: #A66A5E;
+            --border-color: rgba(92, 71, 56, 0.25);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-light); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; }
+        .font-serif { font-family: 'Playfair Display', Georgia, serif; }
+
+        nav { padding: 14px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: rgba(243, 236, 224, 0.94); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); }
+        .logo { font-family: 'Playfair Display', Georgia, serif; font-size: 1.3rem; font-weight: 700; color: var(--text-light); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+        .btn-primary { background: var(--accent); color: #FAF6EE; padding: 10px 18px; border-radius: 8px; font-weight: 600; border: none; cursor: pointer; font-size: 0.9rem; transition: 0.2s; text-decoration: none; display: inline-block; }
+        .btn-primary:hover { background: #463529; }
+        .btn-outline { background: var(--card-bg); color: var(--text-light); border: 1px solid var(--border-color); padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: 0.2s; text-decoration: none; display: inline-block; }
+        .btn-outline:hover { background: #EFE7D8; border-color: var(--accent); }
+        .btn-danger { background: var(--card-bg); color: #9E3B33; border: 1px solid rgba(158, 59, 51, 0.4); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+
+        .container { max-width: 1080px; margin: 0 auto; padding: 36px 5%; width: 100%; flex: 1; }
+        .section { display: none; }
+        .active-section { display: block; }
+
+        .hero-box { text-align: center; max-width: 720px; margin: 0 auto 48px auto; }
+        .kicker { font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--secondary-accent); font-weight: 700; margin-bottom: 10px; }
+        .hero-title { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.18; margin-bottom: 14px; }
+        .hero-sub { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; }
+
+        .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 48px; }
+        @media(max-width: 820px) { .pricing-grid { grid-template-columns: 1fr; } }
+        .price-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 26px 22px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 8px 20px rgba(43,35,29,0.06); }
+        .price-card.featured { border: 2px solid var(--accent); transform: translateY(-4px); }
+        .tier-badge { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--secondary-accent); margin-bottom: 8px; }
+        .price-val { font-family: 'Playfair Display', serif; font-size: 1.9rem; font-weight: 700; margin: 6px 0; color: var(--text-light); }
+        .price-period { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 18px; }
+        .feature-list { list-style: none; margin-bottom: 24px; font-size: 0.86rem; color: var(--text-light); display: flex; flex-direction: column; gap: 10px; }
+        .feature-list li::before { content: '✓ '; color: var(--secondary-accent); font-weight: 700; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; margin-bottom: 22px; box-shadow: 0 6px 18px rgba(43,35,29,0.05); }
+        .login-card { max-width: 420px; margin: 20px auto; text-align: center; }
+        .form-group { margin-bottom: 16px; text-align: left; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+        .form-control { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: #FFFDF9; color: var(--text-light); font-size: 0.92rem; outline: none; }
+        .form-control:focus { border-color: var(--accent); }
+        .btn-google { width: 100%; background: #FFFDF9; color: var(--text-light); border: 1px solid var(--border-color); padding: 11px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 14px; }
+        .divider { font-size: 0.75rem; color: var(--text-muted); margin: 12px 0; }
+
+        .dash-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+        .status-pill { background: var(--accent); color: #FAF6EE; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+        .dash-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 22px; }
+        @media(max-width: 820px) { .dash-grid { grid-template-columns: 1fr; } }
+        .logo-preview { width: 90px; height: 90px; border-radius: 10px; border: 1px dashed var(--border-color); object-fit: contain; background: #FFFDF9; display: block; margin-bottom: 10px; padding: 6px; }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(92,71,56,0.14); }
+        th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+
+        #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--card-bg); border: 1.5px solid var(--accent); color: var(--text-light); padding: 12px 22px; border-radius: 10px; box-shadow: 0 8px 24px rgba(43,35,29,0.2); z-index: 9999; opacity: 0; transition: 0.3s; font-size: 0.88rem; }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    </style>
+</head>
+<body>
+    <div id="toast"></div>
+
+    <nav>
+        <a href="index.html" class="logo">memoircam <span style="font-size:0.75rem; font-weight:400; color:var(--text-muted); font-family:'Inter',sans-serif;">• Reseller</span></a>
+        <div class="nav-actions" id="navActions">
+            <a href="index.html" class="btn-outline">← Beranda</a>
+            <button class="btn-primary" onclick="tampilkanLogin()">Login Reseller</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- 1. HALAMAN INFO PAKET -->
+        <div id="landingReseller" class="section active-section">
+            <div class="hero-box">
+                <div class="kicker">✧ White-Label Partner Program</div>
+                <h1 class="hero-title">Jual Digital Disposable Camera dengan <span style="color:var(--secondary-accent); font-style:italic;">Brand & Domain Sendiri</span></h1>
+                <p class="hero-sub">Cocok untuk vendor wedding, event organizer, dan studio foto. Tanpa setup server, tanpa atur API key—cukup pasang domain Anda dan kelola semua acara klien dari satu dashboard.</p>
+                <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                    <a href="#paket" class="btn-primary">Lihat Paket Harga</a>
+                    <button class="btn-outline" onclick="tampilkanLogin()">Sudah Terdaftar? Login</button>
+                </div>
+            </div>
+
+            <div id="paket" class="pricing-grid">
+                <div class="price-card">
+                    <div>
+                        <div class="tier-badge">Starter</div>
+                        <div class="price-val">Rp 999.000</div>
+                        <div class="price-period">per 1 tahun</div>
+                        <ul class="feature-list">
+                            <li>Custom Domain sendiri</li>
+                            <li>Logo, Nama Brand & WA sendiri</li>
+                            <li>Menu Reseller disembunyikan otomatis</li>
+                            <li>Diskon 50% untuk upgrade kuota/foto klien</li>
+                        </ul>
+                    </div>
+                    <button class="btn-outline" style="width:100%;" onclick="daftarWA('Starter (Rp 999.000/thn)')">Daftar Paket Starter</button>
+                </div>
+
+                <div class="price-card featured">
+                    <div>
+                        <div class="tier-badge">Pro • Paling Populer</div>
+                        <div class="price-val">Rp 1.900.000</div>
+                        <div class="price-period">per 1 tahun</div>
+                        <ul class="feature-list">
+                            <li>Semua fitur Starter</li>
+                            <li>Unlimited upgrade kuota tamu</li>
+                            <li>Unlimited upgrade batas jepret foto</li>
+                            <li>Prioritas bantuan teknis & setup DNS</li>
+                        </ul>
+                    </div>
+                    <button class="btn-primary" style="width:100%;" onclick="daftarWA('Pro (Rp 1.900.000/thn)')">Daftar Paket Pro</button>
+                </div>
+
+                <div class="price-card">
+                    <div>
+                        <div class="tier-badge">Agency</div>
+                        <div class="price-val">Rp 5.300.000</div>
+                        <div class="price-period">per 3 tahun (lebih hemat)</div>
+                        <ul class="feature-list">
+                            <li>Semua fitur Pro selama 3 tahun penuh</li>
+                            <li>Unlimited upgrade kuota & batas foto</li>
+                            <li>Harga terkunci selama masa aktif</li>
+                            <li>Cocok untuk WO & vendor acara rutin</li>
+                        </ul>
+                    </div>
+                    <button class="btn-outline" style="width:100%;" onclick="daftarWA('Agency (Rp 5.300.000/3 thn)')">Daftar Paket Agency</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. HALAMAN LOGIN RESELLER -->
+        <div id="loginReseller" class="section">
+            <div class="card login-card">
+                <h2 class="font-serif" style="margin-bottom:6px;">Login Reseller</h2>
+                <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:20px;">Gunakan email yang terdaftar pada akun reseller Anda.</p>
+
+                <button class="btn-google" onclick="loginGoogle()">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" width="18" alt="Google">
+                    Masuk dengan Google
+                </button>
+                <div class="divider">ATAU EMAIL</div>
+                <form onsubmit="loginEmail(event)">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="loginEmail" class="form-control" required placeholder="livinglens.id@gmail.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Kata Sandi</label>
+                        <input type="password" id="loginPass" class="form-control" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn-primary" style="width:100%;">Masuk Dashboard</button>
+                </form>
+                <button class="btn-outline" style="width:100%; margin-top:12px;" onclick="tampilkanLanding()">← Kembali ke Info Paket</button>
+            </div>
+        </div>
+
+        <!-- 3. DASHBOARD RESELLER -->
+        <div id="dashboardReseller" class="section">
+            <div class="dash-header">
+                <div>
+                    <h2 class="font-serif" id="dashBrandTitle" style="font-size:1.7rem;">Dashboard Reseller</h2>
+                    <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">
+                        Paket: <span class="status-pill" id="dashTierBadge">-</span>
+                        <span style="margin-left:10px;">Berlaku s/d: <strong id="dashExpired">-</strong></span>
+                    </div>
+                </div>
+                <button class="btn-danger" onclick="logout()">Keluar</button>
+            </div>
+
+            <div class="dash-grid">
+                <div class="card">
+                    <h3 class="font-serif" style="margin-bottom:14px;">Pengaturan Brand & Domain</h3>
+                    <form onsubmit="simpanBrand(event)">
+                        <div class="form-group">
+                            <label>Logo Brand</label>
+                            <img id="brandLogoPreview" class="logo-preview" src="" alt="Logo" style="display:none;">
+                            <input type="file" id="brandLogoFile" accept="image/*" class="form-control" style="padding:8px;">
+                            <small style="color:var(--text-muted); font-size:0.75rem;">Kosongkan jika tidak ingin mengganti logo.</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Nama Brand</label>
+                            <input type="text" id="brandNameInput" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Custom Domain (tanpa https:// atau www.)</label>
+                            <input type="text" id="customDomainInput" class="form-control" placeholder="contoh: kamarfoto.id">
+                        </div>
+                        <div class="form-group">
+                            <label>Nomor WhatsApp Kontak (format 628...)</label>
+                            <input type="text" id="waNumberInput" class="form-control" placeholder="6281234567890" required>
+                        </div>
+                        <button type="submit" id="btnSaveBrand" class="btn-primary" style="width:100%;">Simpan Perubahan</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 class="font-serif" style="margin-bottom:14px;">Daftar Acara Klien Anda</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nama Acara</th>
+                                    <th>Tanggal</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientEventsBody">
+                                <tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:20px;">Memuat data acara...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAkU02LCtMx-KAhsjLPmSsR0ZEs-jVlyHI",
+            authDomain: "the-last-call-film.firebaseapp.com",
+            projectId: "the-last-call-film",
+            appId: "1:665352445108:web:3ae79656e3dfcb22254be1"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const ADMIN_WA = "6285111246036";
+
+        let currentResellerId = null;
+        let currentResellerData = null;
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3200);
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+            document.getElementById(id).classList.add('active-section');
+        }
+
+        function tampilkanLanding() { showSection('landingReseller'); }
+        function tampilkanLogin() { showSection('loginReseller'); }
+
+        function daftarWA(paket) {
+            const msg = `Halo admin memoircam, saya tertarik bergabung Program Reseller White-Label paket *${paket}*. Mohon info langkah aktivasi & setup domainnya.`;
+            window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function loginGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider).catch(err => showToast("Gagal login: " + err.message));
+        }
+
+        function loginEmail(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPass').value;
+            auth.signInWithEmailAndPassword(email, pass).catch(err => showToast("Gagal login: " + err.message));
+        }
+
+        function logout() {
+            auth.signOut().then(() => {
+                currentResellerId = null;
+                currentResellerData = null;
+                document.getElementById('navActions').innerHTML = `
+                    <a href="index.html" class="btn-outline">← Beranda</a>
+                    <button class="btn-primary" onclick="tampilkanLogin()">Login Reseller</button>
+                `;
+                tampilkanLanding();
+            });
+        }
+
+        async function muatDataReseller(user) {
+            try {
+                const snap = await db.collection('resellers')
+                    .where('ownerEmail', '==', user.email)
+                    .limit(1)
+                    .get();
+
+                if (snap.empty) {
+                    showToast("Email " + user.email + " belum terdaftar sebagai reseller aktif.");
+                    tampilkanLogin();
+                    return;
+                }
+
+                const doc = snap.docs[0];
+                currentResellerId = doc.id;
+                currentResellerData = doc.data();
+
+                document.getElementById('navActions').innerHTML = `
+                    <a href="index.html" class="btn-outline">← Beranda</a>
+                    <button class="btn-outline" onclick="logout()">Keluar</button>
+                `;
+
+                document.getElementById('dashBrandTitle').innerText = currentResellerData.brandName || 'Dashboard Reseller';
+                document.getElementById('dashTierBadge').innerText = (currentResellerData.tier || 'starter').toUpperCase();
+                if (currentResellerData.expiredAt && currentResellerData.expiredAt.toDate) {
+                    document.getElementById('dashExpired').innerText = currentResellerData.expiredAt.toDate().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                }
+
+                document.getElementById('brandNameInput').value = currentResellerData.brandName || '';
+                document.getElementById('customDomainInput').value = currentResellerData.customDomain || '';
+                document.getElementById('waNumberInput').value = currentResellerData.waNumber || '';
+
+                const logoPrev = document.getElementById('brandLogoPreview');
+                if (currentResellerData.logoUrl) {
+                    logoPrev.src = currentResellerData.logoUrl;
+                    logoPrev.style.display = 'block';
+                } else {
+                    logoPrev.style.display = 'none';
+                }
+
+                showSection('dashboardReseller');
+                muatAcaraKlien();
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal memuat data reseller: " + err.message);
+            }
+        }
+
+        async function muatAcaraKlien() {
+            const tbody = document.getElementById('clientEventsBody');
+            try {
+                const snap = await db.collection('events')
+                    .where('resellerId', '==', currentResellerId)
+                    .get();
+
+                if (snap.empty) {
+                    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:20px;">Belum ada acara klien dari domain Anda.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                snap.forEach(doc => {
+                    const ev = doc.data();
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${ev.eventName || '-'}</strong></td>
+                            <td>${ev.date || '-'}</td>
+                            <td>${ev.status || '-'}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#9E3B33; padding:20px;">Gagal memuat acara: ${err.message}</td></tr>`;
+            }
+        }
+
+        async function ambilImgbbKey() {
+            const cfgSnap = await db.collection('siteSettings').doc('config').get();
+            if (cfgSnap.exists && cfgSnap.data().imgbbApiKey) {
+                return cfgSnap.data().imgbbApiKey;
+            }
+            return null;
+        }
+
+        async function simpanBrand(e) {
+            e.preventDefault();
+            if (!currentResellerId) return;
+
+            const btn = document.getElementById('btnSaveBrand');
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan...';
+
+            try {
+                let logoUrlFinal = currentResellerData.logoUrl || '';
+                const fileInput = document.getElementById('brandLogoFile').files[0];
+
+                if (fileInput) {
+                    const apiKey = await ambilImgbbKey();
+                    if (!apiKey) throw new Error('API Key ImgBB belum diatur di siteSettings/config.');
+
+                    const fd = new FormData();
+                    fd.append('image', fileInput);
+                    fd.append('name', `r_${currentResellerId}_${Date.now()}`);
+
+                    const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+                        method: 'POST',
+                        body: fd
+                    });
+                    const json = await res.json();
+                    if (json.success && json.data && json.data.url) {
+                        logoUrlFinal = json.data.url;
+                    } else {
+                        throw new Error('Gagal mengunggah logo ke ImgBB.');
+                    }
+                }
+
+                const cleanDomain = document.getElementById('customDomainInput').value
+                    .trim()
+                    .toLowerCase()
+                    .replace(/^https?:\/\//, '')
+                    .replace(/^www\./, '')
+                    .replace(/\/.*$/, '');
+
+                const updateData = {
+                    brandName: document.getElementById('brandNameInput').value.trim(),
+                    customDomain: cleanDomain,
+                    waNumber: document.getElementById('waNumberInput').value.trim(),
+                    logoUrl: logoUrlFinal
+                };
+
+                await db.collection('resellers').doc(currentResellerId).update(updateData);
+                currentResellerData = { ...currentResellerData, ...updateData };
+
+                document.getElementById('dashBrandTitle').innerText = updateData.brandName;
+                if (logoUrlFinal) {
+                    const logoPrev = document.getElementById('brandLogoPreview');
+                    logoPrev.src = logoUrlFinal;
+                    logoPrev.style.display = 'block';
+                }
+                document.getElementById('brandLogoFile').value = '';
+                showToast('Data brand berhasil disimpan!');
+            } catch (err) {
+                console.error(err);
+                showToast('Error: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Simpan Perubahan';
+            }
+        }
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                muatDataReseller(user);
+            } else if (window.location.hash === '#login') {
+                tampilkanLogin();
+            } else {
+                tampilkanLanding();
+            }
+        });
+    </script>
+</body>
+</html>
