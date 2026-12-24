@@ -316,6 +316,26 @@
             selectedPaketLabel = label;
             document.getElementById('regTierValue').value = tier;
             document.getElementById('regPaketLabel').innerText = 'Paket: ' + label;
+
+            const user = auth.currentUser;
+            const emailInput = document.getElementById('regEmail');
+            const passInput = document.getElementById('regPass');
+            const passGroup = passInput.closest('.form-group');
+
+            if (user) {
+                emailInput.value = user.email;
+                emailInput.disabled = true;
+                emailInput.style.opacity = '0.7';
+                passGroup.style.display = 'none';
+                passInput.required = false;
+            } else {
+                emailInput.value = '';
+                emailInput.disabled = false;
+                emailInput.style.opacity = '1';
+                passGroup.style.display = 'block';
+                passInput.required = true;
+            }
+
             showSection('registerReseller');
         }
 
@@ -330,17 +350,24 @@
             const waNumber = document.getElementById('regWaNumber').value.trim();
             const customDomain = document.getElementById('regCustomDomain').value
                 .trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
-            const email = document.getElementById('regEmail').value.trim();
+            const emailInput = document.getElementById('regEmail').value.trim();
             const pass = document.getElementById('regPass').value;
 
             try {
-                const cred = await auth.createUserWithEmailAndPassword(email, pass);
+                let targetUser = auth.currentUser;
+
+                if (!targetUser) {
+                    const cred = await auth.createUserWithEmailAndPassword(emailInput, pass);
+                    targetUser = cred.user;
+                }
+
+                const finalEmail = targetUser.email || emailInput;
                 const durationYears = tier === 'agency' ? 3 : 1;
                 const expDate = new Date();
                 expDate.setFullYear(expDate.getFullYear() + durationYears);
 
-                await db.collection('resellers').doc(cred.user.uid).set({
-                    ownerEmail: email,
+                await db.collection('resellers').doc(targetUser.uid).set({
+                    ownerEmail: finalEmail,
                     brandName: brandName,
                     waNumber: waNumber,
                     customDomain: customDomain || '-',
@@ -352,9 +379,9 @@
                 });
 
                 showToast('Pendaftaran berhasil! Silakan selesaikan pembayaran.');
-                const pesan = `Halo admin memoircam, saya sudah mendaftar Reseller White-Label:\n\n• Brand: ${brandName}\n• Email: ${email}\n• Paket: ${selectedPaketLabel}\n• WA: ${waNumber}\n\nMohon info pembayaran untuk aktivasi akun saya.`;
+                const pesan = `Halo admin memoircam, saya sudah mendaftar Reseller White-Label:\n\n• Brand: ${brandName}\n• Email: ${finalEmail}\n• Paket: ${selectedPaketLabel}\n• WA: ${waNumber}\n\nMohon info pembayaran untuk aktivasi akun saya.`;
                 window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(pesan)}`, '_blank');
-                muatDataReseller(cred.user);
+                muatDataReseller(targetUser);
             } catch (err) {
                 showToast('Gagal daftar: ' + err.message);
             } finally {
@@ -401,8 +428,11 @@
                     .get();
 
                 if (snap.empty) {
-                    showToast("Email " + user.email + " belum terdaftar sebagai reseller.");
-                    tampilkanLogin();
+                    document.getElementById('navActions').innerHTML = `
+                        <a href="index.html" class="btn-outline">← Beranda</a>
+                        <button class="btn-outline" onclick="logout()">Keluar</button>
+                    `;
+                    tampilkanLanding();
                     return;
                 }
 
