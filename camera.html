@@ -2124,17 +2124,27 @@
                 if (snap.empty) return;
                 const r = snap.docs[0].data();
 
-                if (r.brandName) {
-                    document.title = document.title.replace(/memoircam/gi, r.brandName);
-                    // Ganti teks nama brand jika ada elemen logo / footer bertuliskan memoircam
-                    document.querySelectorAll('.logo span, .brand-name, footer span').forEach(el => {
+                                if (r.brandName) {
+                    document.title = document.title.replace(/memoircam(\.web\.id)?/gi, r.brandName);
+                    // Ganti nama brand di pojok kiri atas (.brand-mini) & elemen lainnya
+                    document.querySelectorAll('.logo span, .brand-name, .brand-mini span, footer span').forEach(el => {
                         if (/memoircam/i.test(el.innerText)) {
-                            el.innerText = el.innerText.replace(/memoircam/gi, r.brandName);
+                            el.innerText = el.innerText.replace(/memoircam(\.web\.id)?/gi, r.brandName);
+                        }
+                    });
+                    // Ganti teks copyright bawah
+                    document.querySelectorAll('.camera-wrapper > div').forEach(el => {
+                        if (el.innerText.includes('Vintage Disposable Experience')) {
+                            el.innerText = r.brandName + ' • Vintage Disposable Experience';
                         }
                     });
                 }
 
-                if (r.logoUrl) {
+                                if (r.logoUrl) {
+                    const mcBadge = document.querySelector('.mc-logo-badge');
+                    if (mcBadge) {
+                        mcBadge.outerHTML = `<img src="${r.logoUrl}" alt="${r.brandName || 'Logo'}" style="height:24px; width:auto; max-width:90px; object-fit:contain; border-radius:4px;">`;
+                    }
                     document.querySelectorAll('.logo-img, img[alt*="memoircam" i]').forEach(img => {
                         img.src = r.logoUrl;
                         img.style.display = 'inline-block';
