@@ -2104,5 +2104,46 @@
             lockViewportPosition();
         }
     </script>
+    <script>
+        (async function() {
+            const host = window.location.hostname.replace(/^www\./, '').toLowerCase();
+            if (host === 'memoircam.web.id' || host === 'localhost' || host === '127.0.0.1') {
+                return;
+            }
+            if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+                return;
+            }
+            try {
+                const dbWL = firebase.firestore();
+                const snap = await dbWL.collection('resellers')
+                    .where('customDomain', '==', host)
+                    .where('status', '==', 'active')
+                    .limit(1)
+                    .get();
+
+                if (snap.empty) return;
+                const r = snap.docs[0].data();
+
+                if (r.brandName) {
+                    document.title = document.title.replace(/memoircam/gi, r.brandName);
+                    // Ganti teks nama brand jika ada elemen logo / footer bertuliskan memoircam
+                    document.querySelectorAll('.logo span, .brand-name, footer span').forEach(el => {
+                        if (/memoircam/i.test(el.innerText)) {
+                            el.innerText = el.innerText.replace(/memoircam/gi, r.brandName);
+                        }
+                    });
+                }
+
+                if (r.logoUrl) {
+                    document.querySelectorAll('.logo-img, img[alt*="memoircam" i]').forEach(img => {
+                        img.src = r.logoUrl;
+                        img.style.display = 'inline-block';
+                    });
+                }
+            } catch (err) {
+                console.warn('White-label check skipped:', err);
+            }
+        })();
+    </script>
 </body>
 </html>
