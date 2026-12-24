@@ -1208,7 +1208,50 @@
         let currentUser = null;
         let daftarAcaraGlobal = []; 
         let dashboardCountdownInterval = null; 
-        const ADMIN_WA = "6285111246036";
+                let ADMIN_WA = "6285111246036";
+        let activeResellerId = null;
+
+        async function terapkanWhiteLabelReseller() {
+            const host = window.location.hostname.replace(/^www\./, '').toLowerCase();
+            if (host === 'memoircam.web.id' || host === 'localhost' || host === '127.0.0.1') {
+                return;
+            }
+            try {
+                const snap = await db.collection('resellers')
+                    .where('customDomain', '==', host)
+                    .where('status', '==', 'active')
+                    .limit(1)
+                    .get();
+
+                if (snap.empty) return;
+
+                const doc = snap.docs[0];
+                const r = doc.data();
+                activeResellerId = doc.id;
+
+                if (r.waNumber) ADMIN_WA = r.waNumber;
+
+                if (r.brandName) {
+                    document.title = r.brandName + ' • Buat Acara';
+                    const logoSpan = document.querySelector('.logo span');
+                    if (logoSpan) logoSpan.innerText = r.brandName;
+                    const footerSpan = document.querySelector('.ed-footer-bar span');
+                    if (footerSpan) footerSpan.innerText = r.brandName;
+                    const stmtTitle = document.querySelector('.ed-statement-title');
+                    if (stmtTitle) stmtTitle.innerText = r.brandName.toUpperCase() + ' • DIGITAL DISPOSABLE CAMERA';
+                }
+
+                if (r.logoUrl) {
+                    const logoImg = document.querySelector('.logo-img');
+                    if (logoImg) {
+                        logoImg.src = r.logoUrl;
+                        logoImg.style.display = 'inline-block';
+                    }
+                }
+            } catch (err) {
+                console.warn('Gagal memuat konfigurasi reseller:', err);
+            }
+        }
         let pendingPaymentInfo = {
             type: '',
             eventId: '',
@@ -1706,6 +1749,7 @@
                 document.addEventListener('DOMContentLoaded', () => {
             const savedLang = localStorage.getItem('memoircam_lang');
             if (savedLang && savedLang !== currentLang) changeLanguage(savedLang);
+                        terapkanWhiteLabelReseller();
             muatFotoLandingDariFirestore();
             setMinEventDate();
             initEditPhotoLimitPaymentTrigger();
@@ -3142,8 +3186,9 @@
                 const photoLimitLabel = selectedPhotoLimit === 'unlimited'
                     ? (currentLang === 'en' ? 'Unlimited Photos' : 'Tak Terbatas Foto')
                     : `${selectedPhotoLimit} ${photoUnitStr}`;
-                                const docRef = await db.collection("events").add({
+                                                const docRef = await db.collection("events").add({
                     ownerId: currentUser.uid,
+                    resellerId: activeResellerId || null,
                     ownerEmail: currentUser.email || '',
                     ownerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Customer'),
                     ownerTimezoneOffset: getLocalTimezoneOffsetMinutes(),
