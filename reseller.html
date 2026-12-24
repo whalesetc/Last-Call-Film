@@ -12,6 +12,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore-compat.js"></script>
 
+    <!-- Midtrans Snap Production Script -->
+    <script type="text/javascript"
+            src="https://app.midtrans.com/snap/snap.js"
+            data-client-key="Mid-client-ALmtDiTXSNASniPP"></script>
+
     <style>
         :root {
             --bg-dark: #F3ECE0;
@@ -114,6 +119,7 @@
                         <div class="price-period">per 1 tahun</div>
                         <ul class="feature-list">
                             <li>Custom Domain sendiri</li>
+                            <li>Gratis domain .web.id / .my.id / .biz.id</li>
                             <li>Logo, Nama Brand & WA sendiri</li>
                             <li>Menu Reseller disembunyikan otomatis</li>
                             <li>Diskon 50% untuk upgrade kuota/foto klien</li>
@@ -198,7 +204,7 @@
                     </div>
                     <div class="form-group">
                         <label>Custom Domain <span style="font-weight:400; color:var(--text-muted);">(opsional, bisa diisi nanti)</span></label>
-                        <input type="text" id="regCustomDomain" class="form-control" placeholder="kamarfoto.id">
+                        <input type="text" id="regCustomDomain" class="form-control" placeholder="kamarfoto.web.id">
                     </div>
                     <div class="form-group">
                         <label>Email Login</label>
@@ -229,9 +235,16 @@
             </div>
 
             <div id="pendingBanner" class="pending-banner">
-                <strong>Akun Anda sedang menunggu konfirmasi pembayaran.</strong> Fitur white-label pada custom domain akan aktif otomatis setelah admin mengubah status akun Anda menjadi <em>active</em>.
-                <br>
-                <button type="button" class="btn-primary" style="margin-top:10px; font-size:0.82rem; padding:7px 14px;" onclick="konfirmasiBayarWA()">Konfirmasi Pembayaran via WA</button>
+                <strong>Akun Anda sedang menunggu pembayaran.</strong> Fitur white-label pada custom domain akan aktif otomatis setelah pembayaran selesai.<br>
+                <div style="margin:10px 0 12px 0; padding:10px 14px; background:#FFFFFF; border:1px solid rgba(217,155,102,0.55); border-radius:8px; display:inline-block; min-width:260px;">
+                    <div style="font-size:0.78rem; color:#6E6259;">Rincian Tagihan Paket Reseller:</div>
+                    <div style="font-size:0.95rem; font-weight:700; color:#2B231D;" id="pendingPaketDetail">-</div>
+                    <div style="font-size:1.15rem; font-weight:700; color:#A66A5E; margin-top:2px;" id="pendingTagihanTotal">Rp 0</div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="btnBayarResellerMidtrans" class="btn-primary" style="font-size:0.85rem; padding:9px 16px;" onclick="bayarResellerMidtrans()">💳 Bayar Sekarang (QRIS / VA / E-Wallet)</button>
+                    <button type="button" class="btn-outline" style="font-size:0.85rem; padding:9px 16px;" onclick="konfirmasiBayarWA()">Konfirmasi via WA</button>
+                </div>
             </div>
 
             <div class="dash-grid">
@@ -247,7 +260,8 @@
                         <div class="form-group">
                             <label>Nama Brand</label>
                             <input type="text" id="brandNameInput" class="form-control" required>
-                                                <div class="form-group">
+                        </div>
+                        <div class="form-group">
                             <label>Custom Domain (tanpa https:// atau www.)</label>
                             <input type="text" id="customDomainInput" class="form-control" placeholder="contoh: kamarfoto.id">
                             <div style="margin-top: 8px; padding: 10px 12px; background: rgba(92,71,56,0.06); border: 1px dashed var(--border-color); border-radius: 8px; font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">
@@ -296,6 +310,12 @@
         const auth = firebase.auth();
         const db = firebase.firestore();
         const ADMIN_WA = "6285111246036";
+
+        const RESELLER_PRICES = {
+            starter: { label: 'Starter (1 Tahun)', price: 999000 },
+            pro: { label: 'Pro (1 Tahun)', price: 1900000 },
+            agency: { label: 'Agency (3 Tahun)', price: 5300000 }
+        };
 
         let currentResellerId = null;
         let currentResellerData = null;
@@ -383,14 +403,71 @@
                 });
 
                 showToast('Pendaftaran berhasil! Silakan selesaikan pembayaran.');
-                const pesan = `Halo admin memoircam, saya sudah mendaftar Reseller White-Label:\n\n• Brand: ${brandName}\n• Email: ${finalEmail}\n• Paket: ${selectedPaketLabel}\n• WA: ${waNumber}\n\nMohon info pembayaran untuk aktivasi akun saya.`;
-                window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(pesan)}`, '_blank');
                 muatDataReseller(targetUser);
             } catch (err) {
                 showToast('Gagal daftar: ' + err.message);
             } finally {
                 btn.disabled = false;
                 btn.innerText = 'Daftar & Lanjut Pembayaran';
+            }
+        }
+
+        async function bayarResellerMidtrans() {
+            if (!currentResellerId || !currentResellerData) return;
+
+            const tier = (currentResellerData.tier || 'starter').toLowerCase();
+            const paket = RESELLER_PRICES[tier] || RESELLER_PRICES.starter;
+            const btn = document.getElementById('btnBayarResellerMidtrans');
+
+            btn.disabled = true;
+            btn.innerText = 'Memproses...';
+
+            try {
+                const response = await fetch("https://script.google.com/macros/s/AKfycby8jj6300JZxsVXfPbzsDiNhFsc4T_ciUEifp-j4ojGs5VtlWlD1cwyNg6v7hA1B44orQ/exec", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        price: paket.price,
+                        name: currentResellerData.brandName || "Reseller",
+                        email: currentResellerData.ownerEmail || "reseller@memoircam.web.id"
+                    })
+                });
+
+                const result = await response.json();
+                if (result.error) throw new Error(result.error);
+
+                window.snap.pay(result.token, {
+                    onSuccess: async function() {
+                        showToast('Pembayaran berhasil! Mengaktifkan akun reseller...');
+                        const durationYears = tier === 'agency' ? 3 : 1;
+                        const expDate = new Date();
+                        expDate.setFullYear(expDate.getFullYear() + durationYears);
+
+                        await db.collection('resellers').doc(currentResellerId).update({
+                            status: 'active',
+                            paidAmount: paket.price,
+                            paidAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            expiredAt: firebase.firestore.Timestamp.fromDate(expDate)
+                        });
+
+                        const user = auth.currentUser;
+                        if (user) muatDataReseller(user);
+                    },
+                    onPending: function() {
+                        showToast('Menunggu pembayaran diselesaikan.');
+                    },
+                    onError: function() {
+                        showToast('Pembayaran gagal, silakan coba lagi.');
+                    },
+                    onClose: function() {
+                        showToast('Jendela pembayaran ditutup.');
+                    }
+                });
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membuka pembayaran: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '💳 Bayar Sekarang (QRIS / VA / E-Wallet)';
             }
         }
 
@@ -459,6 +536,13 @@
 
                 const pendingBanner = document.getElementById('pendingBanner');
                 pendingBanner.style.display = statusVal === 'active' ? 'none' : 'block';
+
+                const tierKey = (currentResellerData.tier || 'starter').toLowerCase();
+                const paketInfo = RESELLER_PRICES[tierKey] || RESELLER_PRICES.starter;
+                const detailEl = document.getElementById('pendingPaketDetail');
+                const totalEl = document.getElementById('pendingTagihanTotal');
+                if (detailEl) detailEl.innerText = 'Paket ' + paketInfo.label;
+                if (totalEl) totalEl.innerText = 'Rp ' + paketInfo.price.toLocaleString('id-ID');
 
                 if (currentResellerData.expiredAt && currentResellerData.expiredAt.toDate) {
                     document.getElementById('dashExpired').innerText = currentResellerData.expiredAt.toDate().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
