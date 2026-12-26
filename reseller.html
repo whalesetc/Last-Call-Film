@@ -375,7 +375,7 @@
                                 </div>
                             </div>
 
-                                                        <div class="form-group" style="margin-bottom: 12px;">
+                            <div class="form-group" style="margin-bottom: 12px;">
                                 <label>Font Judul &amp; Logo</label>
                                 <select id="resellerHeadingFont" class="form-control">
                                     <optgroup label="Serif &amp; Editorial (Wedding / Elegan)">
@@ -429,6 +429,44 @@
                                         <option value="IBM Plex Mono">IBM Plex Mono (Monospace Modern)</option>
                                     </optgroup>
                                 </select>
+                            </div>
+
+                            <!-- KHUSUS BAGIAN ATAS (HEADER / NAVBAR) -->
+                            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-color);">
+                                <label style="font-weight: 700; font-size: 0.82rem; display: block; margin-bottom: 8px;">Khusus Bagian Atas (Header / Navbar)</label>
+                                <div class="color-grid">
+                                    <div class="color-item">
+                                        <label>Warna Latar Atas</label>
+                                        <input type="color" id="resellerNavBgColor" value="#F3ECE0">
+                                    </div>
+                                    <div class="color-item">
+                                        <label>Warna Teks Logo</label>
+                                        <input type="color" id="resellerNavTextColor" value="#2B231D">
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 4px;">
+                                    <label>Font Logo Atas</label>
+                                    <select id="resellerNavFont" class="form-control">
+                                        <option value="">Ikuti Font Judul</option>
+                                        <option value="Playfair Display">Playfair Display (Klasik Serif)</option>
+                                        <option value="Cormorant Garamond">Cormorant Garamond (Elegan Tipis)</option>
+                                        <option value="Cinzel">Cinzel (Mewah &amp; Formal)</option>
+                                        <option value="Bodoni Moda">Bodoni Moda (High-Fashion)</option>
+                                        <option value="DM Serif Display">DM Serif Display (Tebal &amp; Bold)</option>
+                                        <option value="Libre Baskerville">Libre Baskerville (Buku Klasik)</option>
+                                        <option value="Lora">Lora (Editorial Modern)</option>
+                                        <option value="Fraunces">Fraunces (Hangat &amp; Retro)</option>
+                                        <option value="Instrument Serif">Instrument Serif (Tipis Estetik)</option>
+                                        <option value="Poppins">Poppins (Clean Sans-Serif)</option>
+                                        <option value="Montserrat">Montserrat (Tegas &amp; Modern)</option>
+                                        <option value="Plus Jakarta Sans">Plus Jakarta Sans (Hangat &amp; Clean)</option>
+                                        <option value="Outfit">Outfit (Minimalis Kekinian)</option>
+                                        <option value="Courier Prime">Courier Prime (Mesin Tik / Analog)</option>
+                                        <option value="Caveat">Caveat (Tulisan Tangan Santai)</option>
+                                        <option value="Pinyon Script">Pinyon Script (Kaligrafi Wedding)</option>
+                                        <option value="Great Vibes">Great Vibes (Script Romantis)</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -542,6 +580,8 @@
             document.getElementById('resellerAccentColor').value = accent;
             document.getElementById('resellerSecondaryColor').value = secondary;
             document.getElementById('resellerTextColor').value = text;
+            document.getElementById('resellerNavBgColor').value = bg;
+            document.getElementById('resellerNavTextColor').value = text;
             showToast('Preset warna dipilih. Klik Simpan Perubahan untuk menerapkan.');
         }
 
@@ -618,6 +658,9 @@
                     textColor: '#2B231D',
                     headingFont: 'Playfair Display',
                     bodyFont: 'Inter',
+                    navBgColor: '#F3ECE0',
+                    navTextColor: '#2B231D',
+                    navFont: '',
                     tier: tier,
                     status: 'pending',
                     paymentDeadline: firebase.firestore.Timestamp.fromDate(deadlineDate),
@@ -886,6 +929,9 @@
                 document.getElementById('resellerTextColor').value = currentResellerData.textColor || '#2B231D';
                 document.getElementById('resellerHeadingFont').value = currentResellerData.headingFont || 'Playfair Display';
                 document.getElementById('resellerBodyFont').value = currentResellerData.bodyFont || 'Inter';
+                document.getElementById('resellerNavBgColor').value = currentResellerData.navBgColor || currentResellerData.bgColor || '#F3ECE0';
+                document.getElementById('resellerNavTextColor').value = currentResellerData.navTextColor || currentResellerData.textColor || '#2B231D';
+                document.getElementById('resellerNavFont').value = currentResellerData.navFont || '';
 
                 const logoPrev = document.getElementById('brandLogoPreview');
                 if (currentResellerData.logoUrl) {
@@ -989,6 +1035,9 @@
                     textColor: document.getElementById('resellerTextColor').value,
                     headingFont: document.getElementById('resellerHeadingFont').value,
                     bodyFont: document.getElementById('resellerBodyFont').value,
+                    navBgColor: document.getElementById('resellerNavBgColor').value,
+                    navTextColor: document.getElementById('resellerNavTextColor').value,
+                    navFont: document.getElementById('resellerNavFont').value,
                     logoUrl: logoUrlFinal
                 };
 
