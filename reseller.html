@@ -306,14 +306,17 @@
                     <form onsubmit="simpanBrand(event)">
                         <div class="form-group">
                             <label>Logo Brand</label>
-                            <img id="brandLogoPreview" class="logo-preview" src="" alt="Logo" style="display:none;">
-                            <input type="file" id="brandLogoFile" accept="image/*" class="form-control" style="padding:8px;">
+                                                        <div style="background:#FFFDF9; border:1px dashed var(--border-color); border-radius:10px; padding:12px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; min-height:80px;">
+                                <img id="brandLogoPreview" src="" alt="Preview Logo" style="display:none; height:48px; width:auto; max-width:220px; object-fit:contain;">
+                                <span id="brandLogoPlaceholder" style="font-size:0.78rem; color:var(--text-muted);">Belum ada logo / pilih gambar di bawah</span>
+                            </div>
+                            <input type="file" id="brandLogoFile" accept="image/*" class="form-control" style="padding:8px;" onchange="previewLogoLokal(this)">
                             <small style="color:var(--text-muted); font-size:0.75rem;">Kosongkan jika tidak ingin mengganti logo.</small>
 
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
                                 <div>
                                     <label style="font-size:0.76rem; color:var(--text-muted);">Ukuran Logo: <strong id="logoSizeLabel">48px</strong></label>
-                                    <input type="range" id="resellerLogoSize" min="24" max="120" value="48" oninput="document.getElementById('logoSizeLabel').innerText = this.value + 'px'" style="width:100%; accent-color:var(--accent); cursor:pointer;">
+                                    <input type="range" id="resellerLogoSize" min="24" max="120" value="48" oninput="ubahPreviewUkuranLogo(this.value)" style="width:100%; accent-color:var(--accent); cursor:pointer;">
                                 </div>
                                 <div>
                                     <label style="font-size:0.76rem; color:var(--text-muted);">Posisi Logo</label>
@@ -590,7 +593,29 @@
             document.getElementById(id).classList.add('active-section');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+        function previewLogoLokal(input) {
+            const img = document.getElementById('brandLogoPreview');
+            const ph = document.getElementById('brandLogoPlaceholder');
+            const size = document.getElementById('resellerLogoSize').value || 48;
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    img.src = e.target.result;
+                    img.style.height = size + 'px';
+                    img.style.display = 'block';
+                    if (ph) ph.style.display = 'none';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
 
+        function ubahPreviewUkuranLogo(val) {
+            document.getElementById('logoSizeLabel').innerText = val + 'px';
+            const img = document.getElementById('brandLogoPreview');
+            if (img && img.style.display !== 'none') {
+                img.style.height = val + 'px';
+            }
+        }
         function terapkanPresetTema(bg, accent, secondary, text) {
             document.getElementById('resellerBgColor').value = bg;
             document.getElementById('resellerAccentColor').value = accent;
@@ -956,12 +981,16 @@
                 document.getElementById('resellerNavTextColor').value = currentResellerData.navTextColor || currentResellerData.textColor || '#2B231D';
                 document.getElementById('resellerNavFont').value = currentResellerData.navFont || '';
 
-                const logoPrev = document.getElementById('brandLogoPreview');
+                                const logoPrev = document.getElementById('brandLogoPreview');
+                const logoPh = document.getElementById('brandLogoPlaceholder');
                 if (currentResellerData.logoUrl) {
                     logoPrev.src = currentResellerData.logoUrl;
+                    logoPrev.style.height = savedLogoSize + 'px';
                     logoPrev.style.display = 'block';
+                    if (logoPh) logoPh.style.display = 'none';
                 } else {
                     logoPrev.style.display = 'none';
+                    if (logoPh) logoPh.style.display = 'inline';
                 }
 
                 showSection('dashboardReseller');
