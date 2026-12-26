@@ -1384,39 +1384,6 @@ function getMemberDocId(uid) {
                 document.documentElement.classList.remove('reseller-loading');
             }
         }
-                // 3. Terapkan warna kustom reseller
-                const root = document.documentElement;
-                if (r.bgColor) root.style.setProperty('--bg-dark', r.bgColor);
-                if (r.accentColor) root.style.setProperty('--accent', r.accentColor);
-                if (r.secondaryColor) root.style.setProperty('--secondary-accent', r.secondaryColor);
-                if (r.textColor) root.style.setProperty('--text-light', r.textColor);
-
-                // 4. Muat & terapkan Google Font pilihan reseller
-                const hFont = r.headingFont || 'Playfair Display';
-                const bFont = r.bodyFont || 'Inter';
-                const fontLinkId = 'resellerDynamicFonts';
-                if (!document.getElementById(fontLinkId)) {
-                    const link = document.createElement('link');
-                    link.id = fontLinkId;
-                    link.rel = 'stylesheet';
-                    const hEnc = encodeURIComponent(hFont).replace(/%20/g, '+');
-                    const bEnc = encodeURIComponent(bFont).replace(/%20/g, '+');
-                    link.href = `https://fonts.googleapis.com/css2?family=${hEnc}:wght@400;600;700&family=${bEnc}:wght@300;400;500;600;700&display=swap`;
-                    document.head.appendChild(link);
-                }
-
-                const styleEl = document.createElement('style');
-                styleEl.textContent = `
-                    body, * { font-family: '${bFont}', sans-serif !important; }
-                    .font-serif, .logo, .logo span, .hero-title, .text-accent, .ed-section-title, .ed-statement-title, h1, h2, h3 {
-                        font-family: '${hFont}', serif !important;
-                    }
-                `;
-                document.head.appendChild(styleEl);
-            } catch (err) {
-                console.warn('Gagal memuat konfigurasi reseller:', err);
-            }
-        }
         let pendingPaymentInfo = {
             type: '',
             eventId: '',
