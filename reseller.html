@@ -81,6 +81,17 @@
         @media(max-width: 820px) { .dash-grid { grid-template-columns: 1fr; } }
         .logo-preview { width: 90px; height: 90px; border-radius: 10px; border: 1px dashed var(--border-color); object-fit: contain; background: #FFFDF9; display: block; margin-bottom: 10px; padding: 6px; }
 
+        /* Preset warna tema reseller */
+        .theme-preset-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+        .theme-preset-btn { border: 1px solid var(--border-color); border-radius: 8px; padding: 7px 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #FFFDF9; color: var(--text-light); transition: 0.2s; }
+        .theme-preset-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+        .theme-swatch-pair { display: flex; gap: 3px; }
+        .theme-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.12); }
+
+        .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .color-item label { font-size: 0.76rem; color: var(--text-muted); font-weight: 500; margin-bottom: 4px; display: block; }
+        .color-item input[type="color"] { width: 100%; height: 38px; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; background: #FFFDF9; padding: 2px; }
+
         /* === HALAMAN METODE PEMBAYARAN (seperti index.html) === */
         .pay-wrap { max-width: 480px; margin: 10px auto 30px auto; text-align: center; }
         .pay-summary-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 22px 20px; margin-bottom: 18px; box-shadow: 0 8px 20px rgba(43,35,29,0.06); }
@@ -200,7 +211,7 @@
                 </button>
                 <div class="divider">ATAU EMAIL</div>
                 <form onsubmit="loginEmail(event)">
-                                        <div class="form-group">
+                    <div class="form-group">
                         <label>Email</label>
                         <input type="email" id="loginEmail" class="form-control" required placeholder="Masukkan email Anda">
                     </div>
@@ -316,6 +327,76 @@
                             <label>Nomor WhatsApp Kontak (format 628...)</label>
                             <input type="text" id="waNumberInput" class="form-control" placeholder="6281234567890" required>
                         </div>
+                        <div class="form-group">
+                            <label>Username Instagram <span style="font-weight:400; color:var(--text-muted);">(opsional)</span></label>
+                            <input type="text" id="instagramInput" class="form-control" placeholder="@brandanda">
+                        </div>
+
+                        <!-- PENGATURAN WARNA & FONT WEB RESELLER -->
+                        <div style="margin: 18px 0 16px 0; padding-top: 14px; border-top: 1px dashed var(--border-color);">
+                            <label style="font-weight: 700; font-size: 0.88rem; display: block; margin-bottom: 10px;">🎨 Tampilan Website (Warna &amp; Font)</label>
+
+                            <label style="font-size: 0.76rem; color: var(--text-muted); display: block; margin-bottom: 6px;">Preset Warna Cepat:</label>
+                            <div class="theme-preset-row">
+                                <button type="button" class="theme-preset-btn" onclick="terapkanPresetTema('#F3ECE0','#5C4738','#A66A5E','#2B231D')">
+                                    <span class="theme-swatch-pair"><span class="theme-swatch" style="background:#F3ECE0;"></span><span class="theme-swatch" style="background:#5C4738;"></span></span>
+                                    <span>Cream</span>
+                                </button>
+                                <button type="button" class="theme-preset-btn" onclick="terapkanPresetTema('#FBF5F5','#63242C','#9E474E','#2B1A1C')">
+                                    <span class="theme-swatch-pair"><span class="theme-swatch" style="background:#FBF5F5;"></span><span class="theme-swatch" style="background:#63242C;"></span></span>
+                                    <span>Crimson</span>
+                                </button>
+                                <button type="button" class="theme-preset-btn" onclick="terapkanPresetTema('#F1F4F0','#3F5644','#7B927D','#1F2921')">
+                                    <span class="theme-swatch-pair"><span class="theme-swatch" style="background:#F1F4F0;"></span><span class="theme-swatch" style="background:#3F5644;"></span></span>
+                                    <span>Sage</span>
+                                </button>
+                                <button type="button" class="theme-preset-btn" onclick="terapkanPresetTema('#181615','#C6A27E','#9E7B56','#F3ECE0')">
+                                    <span class="theme-swatch-pair"><span class="theme-swatch" style="background:#181615;"></span><span class="theme-swatch" style="background:#C6A27E;"></span></span>
+                                    <span>Dark</span>
+                                </button>
+                            </div>
+
+                            <div class="color-grid">
+                                <div class="color-item">
+                                    <label>Warna Latar</label>
+                                    <input type="color" id="resellerBgColor" value="#F3ECE0">
+                                </div>
+                                <div class="color-item">
+                                    <label>Warna Utama (Tombol)</label>
+                                    <input type="color" id="resellerAccentColor" value="#5C4738">
+                                </div>
+                                <div class="color-item">
+                                    <label>Warna Aksen</label>
+                                    <input type="color" id="resellerSecondaryColor" value="#A66A5E">
+                                </div>
+                                <div class="color-item">
+                                    <label>Warna Teks</label>
+                                    <input type="color" id="resellerTextColor" value="#2B231D">
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Font Judul &amp; Logo</label>
+                                <select id="resellerHeadingFont" class="form-control">
+                                    <option value="Playfair Display">Playfair Display (Klasik Serif)</option>
+                                    <option value="Cormorant Garamond">Cormorant Garamond (Elegan Tipis)</option>
+                                    <option value="Lora">Lora (Editorial Modern)</option>
+                                    <option value="DM Serif Display">DM Serif Display (Tebal &amp; Bold)</option>
+                                    <option value="Poppins">Poppins (Clean Sans-Serif)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 4px;">
+                                <label>Font Isi / Paragraf</label>
+                                <select id="resellerBodyFont" class="form-control">
+                                    <option value="Inter">Inter (Rapi &amp; Modern)</option>
+                                    <option value="Plus Jakarta Sans">Plus Jakarta Sans (Hangat &amp; Clean)</option>
+                                    <option value="DM Sans">DM Sans (Minimalis)</option>
+                                    <option value="Poppins">Poppins (Bulat &amp; Ramah)</option>
+                                </select>
+                            </div>
+                        </div>
+
                         <button type="submit" id="btnSaveBrand" class="btn-primary" style="width:100%;">Simpan Perubahan</button>
                     </form>
                 </div>
@@ -421,6 +502,14 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        function terapkanPresetTema(bg, accent, secondary, text) {
+            document.getElementById('resellerBgColor').value = bg;
+            document.getElementById('resellerAccentColor').value = accent;
+            document.getElementById('resellerSecondaryColor').value = secondary;
+            document.getElementById('resellerTextColor').value = text;
+            showToast('Preset warna dipilih. Klik Simpan Perubahan untuk menerapkan.');
+        }
+
         function tampilkanLanding() { showSection('landingReseller'); }
         function tampilkanLogin() { showSection('loginReseller'); }
         function kembaliKeDashboard() { showSection('dashboardReseller'); }
@@ -487,6 +576,13 @@
                     waNumber: waNumber,
                     customDomain: customDomain || '-',
                     logoUrl: '',
+                    instagram: '',
+                    bgColor: '#F3ECE0',
+                    accentColor: '#5C4738',
+                    secondaryColor: '#A66A5E',
+                    textColor: '#2B231D',
+                    headingFont: 'Playfair Display',
+                    bodyFont: 'Inter',
                     tier: tier,
                     status: 'pending',
                     paymentDeadline: firebase.firestore.Timestamp.fromDate(deadlineDate),
@@ -747,6 +843,14 @@
                 document.getElementById('brandNameInput').value = currentResellerData.brandName || '';
                 document.getElementById('customDomainInput').value = currentResellerData.customDomain || '';
                 document.getElementById('waNumberInput').value = currentResellerData.waNumber || '';
+                document.getElementById('instagramInput').value = currentResellerData.instagram || '';
+
+                document.getElementById('resellerBgColor').value = currentResellerData.bgColor || '#F3ECE0';
+                document.getElementById('resellerAccentColor').value = currentResellerData.accentColor || '#5C4738';
+                document.getElementById('resellerSecondaryColor').value = currentResellerData.secondaryColor || '#A66A5E';
+                document.getElementById('resellerTextColor').value = currentResellerData.textColor || '#2B231D';
+                document.getElementById('resellerHeadingFont').value = currentResellerData.headingFont || 'Playfair Display';
+                document.getElementById('resellerBodyFont').value = currentResellerData.bodyFont || 'Inter';
 
                 const logoPrev = document.getElementById('brandLogoPreview');
                 if (currentResellerData.logoUrl) {
@@ -843,6 +947,13 @@
                     brandName: document.getElementById('brandNameInput').value.trim(),
                     customDomain: cleanDomain,
                     waNumber: document.getElementById('waNumberInput').value.trim(),
+                    instagram: document.getElementById('instagramInput').value.trim(),
+                    bgColor: document.getElementById('resellerBgColor').value,
+                    accentColor: document.getElementById('resellerAccentColor').value,
+                    secondaryColor: document.getElementById('resellerSecondaryColor').value,
+                    textColor: document.getElementById('resellerTextColor').value,
+                    headingFont: document.getElementById('resellerHeadingFont').value,
+                    bodyFont: document.getElementById('resellerBodyFont').value,
                     logoUrl: logoUrlFinal
                 };
 
@@ -856,7 +967,7 @@
                     logoPrev.style.display = 'block';
                 }
                 document.getElementById('brandLogoFile').value = '';
-                showToast('Data brand berhasil disimpan!');
+                showToast('Data brand & tampilan berhasil disimpan!');
             } catch (err) {
                 console.error(err);
                 showToast('Error: ' + err.message);
