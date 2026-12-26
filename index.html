@@ -505,25 +505,28 @@
 <script>
   (function () {
     const h = window.location.hostname.replace(/^www\./, '').toLowerCase();
-    // Jika BUKAN domain utama memoircam (berarti sedang di domain reseller)
-    if (h !== 'memoircam.web.id' && h !== 'memoircam.pages.dev') {
-      document.documentElement.classList.add('is-reseller-domain');
+    if (h !== 'memoircam.web.id' && h !== 'memoircam.pages.dev' && h !== 'localhost' && h !== '127.0.0.1') {
+      document.documentElement.classList.add('is-reseller-domain', 'reseller-loading');
     }
   })();
 </script>
 <style>
-  /* Sembunyikan langsung sejak awal loading untuk domain reseller */
+  /* Sembunyikan seluruh isi & tombol reseller sampai tema Firestore selesai dimuat */
+  html.reseller-loading body {
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
   html.is-reseller-domain a[href*="reseller.html"],
+  html.is-reseller-domain .reseller-only-link,
   html.is-reseller-domain .nav-reseller,
-  html.is-reseller-domain #btnReseller,
-  html.is-reseller-domain .logo img,
-  html.is-reseller-domain .logo svg,
-  html.is-reseller-domain .logo .logo-icon,
-  html.is-reseller-domain .logo .logo-box {
+  html.is-reseller-domain #btnReseller {
     display: none !important;
   }
-</style>
-</head>
+  /* Sembunyikan logo MC bawaan sebelum logo reseller dimuat */
+  html.is-reseller-domain .logo img:not(.reseller-logo-ready) {
+    display: none !important;
+  }
+</style></head>
 <body>
 
     <div id="customToast"></div>
@@ -1242,9 +1245,10 @@ function getTenantId() {
 function getMemberDocId(uid) {
     return `${uid}_${getTenantId()}`;
 }
-        async function terapkanWhiteLabelReseller() {
+                async function terapkanWhiteLabelReseller() {
             const host = window.location.hostname.replace(/^www\./, '').toLowerCase();
-            if (host === 'memoircam.web.id' || host === 'localhost' || host === '127.0.0.1') {
+            if (host === 'memoircam.web.id' || host === 'memoircam.pages.dev' || host === 'localhost' || host === '127.0.0.1') {
+                document.documentElement.classList.remove('reseller-loading');
                 return;
             }
             try {
@@ -1254,7 +1258,10 @@ function getMemberDocId(uid) {
                     .limit(1)
                     .get();
 
-                                                if (snap.empty) return;
+                if (snap.empty) {
+                    document.documentElement.classList.remove('reseller-loading');
+                    return;
+                }
 
                 const doc = snap.docs[0];
                 const r = doc.data();
@@ -1262,34 +1269,121 @@ function getMemberDocId(uid) {
 
                 if (r.waNumber) ADMIN_WA = r.waNumber;
 
-                if (r.brandName) {
-                    document.title = r.brandName + ' • Buat Acara';
-                    const logoSpan = document.querySelector('.logo span');
-                    if (logoSpan) logoSpan.innerText = r.brandName;
-                    const footerSpan = document.querySelector('.ed-footer-bar span');
-                    if (footerSpan) footerSpan.innerText = r.brandName;
-                    const stmtTitle = document.querySelector('.ed-statement-title');
-                    if (stmtTitle) stmtTitle.innerText = r.brandName.toUpperCase() + ' • DIGITAL DISPOSABLE CAMERA';
-                }
-
-                                // 1. Sembunyikan semua tombol/menu Reseller di website white-label
+                // 1. Sembunyikan semua tombol/menu Reseller
                 document.querySelectorAll('a[href*="reseller.html"], .reseller-only-link, .nav-reseller, #btnReseller').forEach(el => {
                     el.style.setProperty('display', 'none', 'important');
                 });
 
-                                // 2. Atur Logo: tampilkan jika reseller sudah upload, sembunyikan logo MC jika belum
-                const logoMark = document.querySelector('.logo img, .logo svg, .logo .logo-icon, .logo .logo-box');
-                if (r.logoUrl && r.logoUrl.trim() !== '') {
-                    if (logoMark && logoMark.tagName === 'IMG') {
-                        logoMark.src = r.logoUrl;
-                        logoMark.style.setProperty('display', 'inline-block', 'important');
-                    } else if (logoMark) {
-                        logoMark.outerHTML = `<img src="${r.logoUrl}" alt="${r.brandName || 'Logo'}" class="logo-img" style="height:28px; width:auto; object-fit:contain; display:inline-block !important;">`;
-                    }
-                } else {
-                    if (logoMark) logoMark.style.setProperty('display', 'none', 'important');
+                // 2. Atur Nama Brand, Logo, Ukuran, & Posisi Logo
+                const logoContainer = document.querySelector('.logo');
+                const logoSpan = document.querySelector('.logo span');
+                const brandText = r.brandName || '';
+
+                if (brandText) {
+                    document.title = brandText + ' • Buat Acara';
+                    if (logoSpan) logoSpan.innerText = brandText;
+                    const footerSpan = document.querySelector('.ed-footer-bar span');
+                    if (footerSpan) footerSpan.innerText = brandText;
+                    const stmtTitle = document.querySelector('.ed-statement-title');
+                    if (stmtTitle) stmtTitle.innerText = brandText.toUpperCase() + ' • DIGITAL DISPOSABLE CAMERA';
                 }
 
+                if (logoContainer) {
+                    const logoSize = parseInt(r.logoSize, 10) || 48;
+                    const logoPos = r.logoPosition || 'left';
+                    const existingImg = logoContainer.querySelector('img');
+
+                    if (r.logoUrl && r.logoUrl.trim() !== '') {
+                        let imgEl = existingImg;
+                        if (!imgEl) {
+                            imgEl = document.createElement('img');
+                            logoContainer.prepend(imgEl);
+                        }
+                        imgEl.src = r.logoUrl;
+                        imgEl.alt = brandText || 'Logo';
+                        imgEl.className = 'reseller-logo-ready';
+                        imgEl.removeAttribute('onerror');
+                        imgEl.style.setProperty('display', 'inline-block', 'important');
+                        imgEl.style.setProperty('height', logoSize + 'px', 'important');
+                        imgEl.style.setProperty('width', 'auto', 'important');
+                        imgEl.style.setProperty('max-width', '220px', 'important');
+                        imgEl.style.setProperty('margin', '0', 'important');
+                        imgEl.style.setProperty('object-fit', 'contain', 'important');
+
+                        if (logoSpan) {
+                            if (logoPos === 'only') {
+                                logoSpan.style.setProperty('display', 'none', 'important');
+                                logoContainer.style.setProperty('flex-direction', 'row', 'important');
+                            } else if (logoPos === 'right') {
+                                logoSpan.style.setProperty('display', 'inline', 'important');
+                                logoContainer.style.setProperty('flex-direction', 'row-reverse', 'important');
+                                logoContainer.style.setProperty('gap', '10px', 'important');
+                            } else if (logoPos === 'top') {
+                                logoSpan.style.setProperty('display', 'inline', 'important');
+                                logoContainer.style.setProperty('flex-direction', 'column', 'important');
+                                logoContainer.style.setProperty('align-items', 'center', 'important');
+                                logoContainer.style.setProperty('gap', '4px', 'important');
+                            } else {
+                                logoSpan.style.setProperty('display', 'inline', 'important');
+                                logoContainer.style.setProperty('flex-direction', 'row', 'important');
+                                logoContainer.style.setProperty('gap', '10px', 'important');
+                            }
+                        }
+                    } else if (existingImg) {
+                        existingImg.style.setProperty('display', 'none', 'important');
+                    }
+                }
+
+                // 3. Terapkan warna kustom reseller (termasuk warna bagian atas/navbar)
+                const root = document.documentElement;
+                if (r.bgColor) root.style.setProperty('--bg-dark', r.bgColor);
+                if (r.accentColor) root.style.setProperty('--accent', r.accentColor);
+                if (r.secondaryColor) root.style.setProperty('--secondary-accent', r.secondaryColor);
+                if (r.textColor) root.style.setProperty('--text-light', r.textColor);
+
+                const topNav = document.querySelector('nav');
+                if (topNav) {
+                    const navBg = r.navBgColor || r.bgColor;
+                    if (navBg) topNav.style.setProperty('background', navBg, 'important');
+                }
+
+                // 4. Muat & terapkan Google Font pilihan reseller (termasuk font logo atas)
+                const hFont = r.headingFont || 'Playfair Display';
+                const bFont = r.bodyFont || 'Inter';
+                const nFont = r.navFont || hFont;
+
+                const families = [...new Set([hFont, bFont, nFont])]
+                    .map(f => `family=${encodeURIComponent(f).replace(/%20/g, '+')}:wght@300;400;500;600;700`)
+                    .join('&');
+                const fontLinkId = 'resellerDynamicFonts';
+                let link = document.getElementById(fontLinkId);
+                if (!link) {
+                    link = document.createElement('link');
+                    link.id = fontLinkId;
+                    link.rel = 'stylesheet';
+                    document.head.appendChild(link);
+                }
+                link.href = `https://fonts.googleapis.com/css2?${families}&display=swap`;
+
+                const styleEl = document.createElement('style');
+                styleEl.textContent = `
+                    body, * { font-family: '${bFont}', sans-serif !important; }
+                    .font-serif, .hero-title, .text-accent, .ed-section-title, .ed-statement-title, h1, h2, h3 {
+                        font-family: '${hFont}', serif !important;
+                    }
+                    .logo, .logo span {
+                        font-family: '${nFont}', serif !important;
+                        ${r.navTextColor ? `color: ${r.navTextColor} !important;` : ''}
+                    }
+                `;
+                document.head.appendChild(styleEl);
+            } catch (err) {
+                console.warn('Gagal memuat konfigurasi reseller:', err);
+            } finally {
+                // Tampilkan halaman setelah semua tema, font, dan logo siap
+                document.documentElement.classList.remove('reseller-loading');
+            }
+        }
                 // 3. Terapkan warna kustom reseller
                 const root = document.documentElement;
                 if (r.bgColor) root.style.setProperty('--bg-dark', r.bgColor);
