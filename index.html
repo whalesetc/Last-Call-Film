@@ -502,6 +502,27 @@
             .ed-hero-actions button { width: 100%; }
         }
     </style>
+<script>
+  (function () {
+    const h = window.location.hostname.replace(/^www\./, '').toLowerCase();
+    // Jika BUKAN domain utama memoircam (berarti sedang di domain reseller)
+    if (h !== 'memoircam.web.id' && h !== 'memoircam.pages.dev') {
+      document.documentElement.classList.add('is-reseller-domain');
+    }
+  })();
+</script>
+<style>
+  /* Sembunyikan langsung sejak awal loading untuk domain reseller */
+  html.is-reseller-domain a[href*="reseller.html"],
+  html.is-reseller-domain .nav-reseller,
+  html.is-reseller-domain #btnReseller,
+  html.is-reseller-domain .logo img,
+  html.is-reseller-domain .logo svg,
+  html.is-reseller-domain .logo .logo-icon,
+  html.is-reseller-domain .logo .logo-box {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
 
