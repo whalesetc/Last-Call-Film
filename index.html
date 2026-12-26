@@ -3044,11 +3044,9 @@ function getMemberDocId(uid) {
             await ensureResellerLoaded();
             const provider = new firebase.auth.GoogleAuthProvider();
             try {
-                const res = await auth.signInWithPopup(provider);
+                                const res = await auth.signInWithPopup(provider);
                 const user = res.user;
-                const tenantId = getTenantId();
-                const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
-                const memberSnap = await memberRef.get();
+                const { memberRef, memberSnap } = await getOrMigrateMemberSnap(user);
 
                 // Cek apakah tombol diklik dari tab Daftar atau tab Masuk
                 const isRegisterTab = document.getElementById('formRegister').classList.contains('active');
@@ -3075,10 +3073,9 @@ function getMemberDocId(uid) {
             const email = document.getElementById('loginEmail').value.trim();
             const pass = document.getElementById('loginPass').value;
             try {
-                const res = await auth.signInWithEmailAndPassword(email, pass);
+                                const res = await auth.signInWithEmailAndPassword(email, pass);
                 const user = res.user;
-                const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
-                const memberSnap = await memberRef.get();
+                const { memberRef, memberSnap } = await getOrMigrateMemberSnap(user);
 
                 if (!memberSnap.exists) {
                     await auth.signOut();
@@ -3135,6 +3132,30 @@ function getMemberDocId(uid) {
             }
         }
 
+                async function getOrMigrateMemberSnap(user) {
+            const tenantId = getTenantId();
+            const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
+            let memberSnap = await memberRef.get();
+
+            // Jika di web utama ('main') dan dokumen {uid}_main belum ada,
+            // cek dokumen member lama yang hanya memakai {uid}
+            if (!memberSnap.exists && tenantId === 'main') {
+                const legacySnap = await db.collection('members').doc(user.uid).get();
+                if (legacySnap.exists) {
+                    const legacyData = legacySnap.data() || {};
+                    await memberRef.set({
+                        ...legacyData,
+                        uid: user.uid,
+                        tenantId: 'main',
+                        resellerId: null,
+                        migratedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                    memberSnap = await memberRef.get();
+                }
+            }
+            return { memberRef, memberSnap };
+        }
+
         async function simpanMember(user, customName = '') {
             const tenantId = getTenantId();
             let savedDeviceId = localStorage.getItem('memoircam_device_id');
@@ -3183,9 +3204,8 @@ function getMemberDocId(uid) {
                 auth.onAuthStateChanged(async user => {
             await ensureResellerLoaded();
             const navMenu = document.getElementById('navMenu');
-            if (user) {
-                const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
-                const memberSnap = await memberRef.get();
+                        if (user) {
+                const { memberRef, memberSnap } = await getOrMigrateMemberSnap(user);
                 if (!memberSnap.exists) {
                     // Jangan auto-login jika user ini belum terdaftar di domain ini
                     currentUser = null;
