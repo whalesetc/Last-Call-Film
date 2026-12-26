@@ -1049,24 +1049,16 @@
                 let logoUrlFinal = currentResellerData.logoUrl || '';
                 const fileInput = document.getElementById('brandLogoFile').files[0];
 
-                if (fileInput) {
-                    const apiKey = await ambilImgbbKey();
-                    if (!apiKey) throw new Error('API Key ImgBB belum diatur di siteSettings/config.');
-
-                    const fd = new FormData();
-                    fd.append('image', fileInput);
-                    fd.append('name', `r_${currentResellerId}_${Date.now()}`);
-
-                    const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
-                        method: 'POST',
-                        body: fd
-                    });
-                    const json = await res.json();
-                    if (json.success && json.data && json.data.url) {
-                        logoUrlFinal = json.data.url;
-                    } else {
-                        throw new Error('Gagal mengunggah logo ke ImgBB.');
+                                    if (fileInput) {
+                    if (fileInput.size > 500 * 1024) {
+                        throw new Error('Ukuran logo terlalu besar. Gunakan gambar di bawah 500KB.');
                     }
+                    logoUrlFinal = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => resolve(ev.target.result);
+                        reader.onerror = () => reject(new Error('Gagal membaca file logo.'));
+                        reader.readAsDataURL(fileInput);
+                    });
                 }
 
                 const cleanDomain = document.getElementById('customDomainInput').value
