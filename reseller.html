@@ -148,10 +148,11 @@
                 <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
                     <a href="#paket" class="btn-primary">Lihat Paket Harga</a>
                     <button class="btn-outline" onclick="tampilkanLogin()">Sudah Terdaftar? Login</button>
-                </div>
+                                </div>
             </div>
 
-                          <div class="price-card" data-tier="starter" onclick="pilihKartuPaket(this)">
+            <div id="paket" class="pricing-grid">
+                <div class="price-card" data-tier="starter" onclick="pilihKartuPaket(this)">
                     <div>
                         <div class="tier-badge">Starter</div>
                         <div class="price-val">Rp 999.000</div>
@@ -803,12 +804,14 @@
                 document.getElementById('payPaketDesc').innerText = `Upgrade Reseller ke ${paket.label} - ${currentResellerData.brandName || ''}`;
                 document.getElementById('payDeadlineInfo').innerText = 'Status akun saat ini tetap aktif selama menunggu pembayaran.';
 
-                document.getElementById('upgradePanel').style.display = 'none';
+                                document.getElementById('upgradePanel').style.display = 'none';
                 showSection('paymentResellerSection');
             } catch (err) {
                 showToast('Gagal menyiapkan upgrade: ' + err.message);
             }
         }
+
+        function toggleGantiPaket() {
             const row = document.getElementById('changeTierRow');
             row.style.display = row.style.display === 'flex' ? 'none' : 'flex';
         }
