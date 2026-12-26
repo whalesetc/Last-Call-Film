@@ -1231,7 +1231,17 @@
         let dashboardCountdownInterval = null; 
                 let ADMIN_WA = "6285111246036";
         let activeResellerId = null;
+// Identitas website: 'main' untuk memoircam.web.id, atau ID reseller untuk domain reseller
+function getTenantId() {
+    return (typeof activeResellerId !== 'undefined' && activeResellerId)
+        ? activeResellerId
+        : 'main';
+}
 
+// ID unik member per website (agar email A di web utama & reseller punya profil berbeda)
+function getMemberDocId(uid) {
+    return `${uid}_${getTenantId()}`;
+}
         async function terapkanWhiteLabelReseller() {
             const host = window.location.hostname.replace(/^www\./, '').toLowerCase();
             if (host === 'memoircam.web.id' || host === 'localhost' || host === '127.0.0.1') {
@@ -1262,8 +1272,8 @@
                     if (stmtTitle) stmtTitle.innerText = r.brandName.toUpperCase() + ' • DIGITAL DISPOSABLE CAMERA';
                 }
 
-                // 1. Sembunyikan semua tombol/menu Reseller di website white-label
-                document.querySelectorAll('a[href*="reseller.html"], .nav-reseller, #btnReseller').forEach(el => {
+                                // 1. Sembunyikan semua tombol/menu Reseller di website white-label
+                document.querySelectorAll('a[href*="reseller.html"], .reseller-only-link, .nav-reseller, #btnReseller').forEach(el => {
                     el.style.setProperty('display', 'none', 'important');
                 });
 
@@ -1274,36 +1284,10 @@
                         logoMark.src = r.logoUrl;
                         logoMark.style.setProperty('display', 'inline-block', 'important');
                     } else if (logoMark) {
-                        logoMark.outerHTML = `<img src="${r.logoUrl}" alt="${r.brandName || 'Logo'}" style="height:28px; width:auto; object-fit:contain; display:inline-block !important;">`;
+                        logoMark.outerHTML = `<img src="${r.logoUrl}" alt="${r.brandName || 'Logo'}" class="logo-img" style="height:28px; width:auto; object-fit:contain; display:inline-block !important;">`;
                     }
                 } else {
                     if (logoMark) logoMark.style.setProperty('display', 'none', 'important');
-                }
-
-                // 1. Sembunyikan semua tombol/menu Reseller di website white-label
-                document.querySelectorAll('a[href*="reseller.html"], .nav-reseller, #btnReseller').forEach(el => {
-                    el.style.display = 'none';
-                });
-
-                // 2. Atur Logo: tampilkan jika reseller sudah upload, sembunyikan logo MC jika belum
-                const logoMark = document.querySelector('.logo img, .logo svg, .logo .logo-icon, .logo .logo-box');
-                if (r.logoUrl && r.logoUrl.trim() !== '') {
-                    if (logoMark && logoMark.tagName === 'IMG') {
-                        logoMark.src = r.logoUrl;
-                        logoMark.style.display = 'inline-block';
-                    } else if (logoMark) {
-                        logoMark.outerHTML = `<img src="${r.logoUrl}" alt="${r.brandName || 'Logo'}" style="height:28px; width:auto; object-fit:contain;">`;
-                    }
-                } else {
-                    if (logoMark) logoMark.style.display = 'none';
-                }
-
-                if (r.logoUrl) {
-                    const logoImg = document.querySelector('.logo-img');
-                    if (logoImg) {
-                        logoImg.src = r.logoUrl;
-                        logoImg.style.display = 'inline-block';
-                    }
                 }
             } catch (err) {
                 console.warn('Gagal memuat konfigurasi reseller:', err);
@@ -3049,20 +3033,125 @@
             else { document.getElementById('formRegister').classList.add('active'); document.getElementById('tabRegister').classList.add('active'); }
         }
 
-        function loginDenganGoogle() {
+                async function ensureResellerLoaded() {
+            if (!window._resellerLoadedPromise) {
+                window._resellerLoadedPromise = terapkanWhiteLabelReseller();
+            }
+            await window._resellerLoadedPromise;
+        }
+
+        async function loginDenganGoogle() {
+            await ensureResellerLoaded();
             const provider = new firebase.auth.GoogleAuthProvider();
-            auth.signInWithPopup(provider).then((res) => { simpanMember(res.user); tutupAuthModal(); }).catch(err => showToast(err.message));
+            try {
+                const res = await auth.signInWithPopup(provider);
+                const user = res.user;
+                const tenantId = getTenantId();
+                const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
+                const memberSnap = await memberRef.get();
+
+                // Cek apakah tombol diklik dari tab Daftar atau tab Masuk
+                const isRegisterTab = document.getElementById('formRegister').classList.contains('active');
+
+                if (!memberSnap.exists) {
+                    if (!isRegisterTab) {
+                        await auth.signOut();
+                        showToast(currentLang === 'en'
+                            ? "Account not registered on this website yet. Please use the Register tab first."
+                            : "Email ini belum terdaftar di website ini. Silakan klik tab Daftar terlebih dahulu.");
+                        return;
+                    }
+                    await simpanMember(user);
+                    showToast(currentLang === 'en' ? "Registered successfully!" : "Berhasil mendaftar!");
+                }
+                tutupAuthModal();
+            } catch (err) {
+                showToast(err.message);
+            }
         }
-        function loginDenganEmail() {
-            const email = document.getElementById('loginEmail').value; const pass = document.getElementById('loginPass').value;
-            auth.signInWithEmailAndPassword(email, pass).then(() => tutupAuthModal()).catch(err => showToast(err.message));
+
+        async function loginDenganEmail() {
+            await ensureResellerLoaded();
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPass').value;
+            try {
+                const res = await auth.signInWithEmailAndPassword(email, pass);
+                const user = res.user;
+                const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
+                const memberSnap = await memberRef.get();
+
+                if (!memberSnap.exists) {
+                    await auth.signOut();
+                    showToast(currentLang === 'en'
+                        ? "Email not registered on this website yet. Please Register first."
+                        : "Email ini belum terdaftar di website ini. Silakan klik tab Daftar terlebih dahulu.");
+                    return;
+                }
+                tutupAuthModal();
+            } catch (err) {
+                showToast(err.message);
+            }
         }
-        function daftarDenganEmail() {
-            const nama = document.getElementById('regNama').value; const email = document.getElementById('regEmail').value; const pass = document.getElementById('regPass').value;
-            auth.createUserWithEmailAndPassword(email, pass).then(res => { res.user.updateProfile({displayName: nama}); showToast(currentLang === 'en' ? "Registered successfully!" : "Terdaftar!"); tutupAuthModal(); auth.signOut(); }).catch(err => showToast(err.message));
+
+        async function daftarDenganEmail() {
+            await ensureResellerLoaded();
+            const nama = document.getElementById('regNama').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const pass = document.getElementById('regPass').value;
+
+            try {
+                let user;
+                try {
+                    const res = await auth.createUserWithEmailAndPassword(email, pass);
+                    user = res.user;
+                    if (nama) await user.updateProfile({ displayName: nama });
+                } catch (err) {
+                    if (err.code === 'auth/email-already-in-use') {
+                        // Email sudah ada di web utama -> autentikasi dulu untuk dibuatkan profil terpisah di domain ini
+                        const res = await auth.signInWithEmailAndPassword(email, pass);
+                        user = res.user;
+                    } else {
+                        throw err;
+                    }
+                }
+
+                const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
+                const memberSnap = await memberRef.get();
+
+                if (memberSnap.exists) {
+                    showToast(currentLang === 'en'
+                        ? "Email is already registered on this website. Please Sign In."
+                        : "Email ini sudah terdaftar di website ini. Silakan langsung Masuk.");
+                    await auth.signOut();
+                    return;
+                }
+
+                await simpanMember(user, nama);
+                showToast(currentLang === 'en' ? "Registered successfully!" : "Terdaftar! Silakan masuk.");
+                tutupAuthModal();
+                await auth.signOut();
+            } catch (err) {
+                showToast(err.message);
+            }
         }
-        function simpanMember(user) {
-            db.collection('members').doc(user.uid).set({ name: user.displayName, email: user.email }, {merge: true});
+
+        async function simpanMember(user, customName = '') {
+            const tenantId = getTenantId();
+            let savedDeviceId = localStorage.getItem('memoircam_device_id');
+            if (!savedDeviceId) {
+                savedDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+                localStorage.setItem('memoircam_device_id', savedDeviceId);
+            }
+            await db.collection('members').doc(getMemberDocId(user.uid)).set({
+                uid: user.uid,
+                tenantId: tenantId,
+                resellerId: activeResellerId || null,
+                name: customName || user.displayName || user.email.split('@')[0],
+                email: user.email,
+                deviceId: savedDeviceId,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                lastOnline: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
         }
 
         function toggleProfileDropdown() {
@@ -3091,20 +3180,27 @@
             }).catch(err => showToast((currentLang === 'en' ? "Failed to sign out: " : "Gagal keluar: ") + err.message));
         }
 
-        auth.onAuthStateChanged(user => {
-            currentUser = user;
+                auth.onAuthStateChanged(async user => {
+            await ensureResellerLoaded();
             const navMenu = document.getElementById('navMenu');
             if (user) {
-                                let savedDeviceId = localStorage.getItem('memoircam_device_id');
+                const memberRef = db.collection('members').doc(getMemberDocId(user.uid));
+                const memberSnap = await memberRef.get();
+                if (!memberSnap.exists) {
+                    // Jangan auto-login jika user ini belum terdaftar di domain ini
+                    currentUser = null;
+                    navMenu.innerHTML = `<button class="btn-primary" onclick="bukaAuthModal()" data-i18n="loginBtn">${currentLang === 'en' ? 'Sign In / Register' : 'Masuk / Daftar'}</button>`;
+                    return;
+                }
+                currentUser = user;
+
+                let savedDeviceId = localStorage.getItem('memoircam_device_id');
                 if (!savedDeviceId) {
                     savedDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
                     localStorage.setItem('memoircam_device_id', savedDeviceId);
                 }
 
-                db.collection('members').doc(user.uid).set({
-                    uid: user.uid,
-                    email: user.email,
-                    name: user.displayName || user.email.split('@')[0],
+                memberRef.set({
                     deviceId: savedDeviceId,
                     lastOnline: firebase.firestore.FieldValue.serverTimestamp()
                 }, { merge: true });
@@ -3133,7 +3229,10 @@
         async function muatAcaraSaya() {
             if(!currentUser) return;
             const listDiv = document.getElementById('eventList');
-            const snapshot = await db.collection("events").where("ownerId", "==", currentUser.uid).get();
+                        const snapshot = await db.collection("events")
+                .where("ownerId", "==", currentUser.uid)
+                .where("tenantId", "==", getTenantId())
+                .get();
             if (snapshot.empty) { listDiv.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--text-muted);">${currentLang === 'en' ? 'No events yet.' : 'Belum ada acara.'}</div>`; return; }
             
             daftarAcaraGlobal = [];
@@ -3243,8 +3342,9 @@
                 const photoLimitLabel = selectedPhotoLimit === 'unlimited'
                     ? (currentLang === 'en' ? 'Unlimited Photos' : 'Tak Terbatas Foto')
                     : `${selectedPhotoLimit} ${photoUnitStr}`;
-                                                const docRef = await db.collection("events").add({
+                                                                const docRef = await db.collection("events").add({
                     ownerId: currentUser.uid,
+                    tenantId: getTenantId(),
                     resellerId: activeResellerId || null,
                     ownerEmail: currentUser.email || '',
                     ownerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Customer'),
@@ -3671,8 +3771,8 @@ function downloadQrCard() {
         tempImg.src = qrImg.src;
     }
 }    
-    </script>
-    </script>
+        </script>
+    <script>
         (function() {
             const hostSekarang = window.location.hostname.replace(/^www\./, '').toLowerCase();
             const isDomainUtama = (hostSekarang === 'memoircam.web.id' || hostSekarang === 'localhost' || hostSekarang === '127.0.0.1');
@@ -3682,6 +3782,5 @@ function downloadQrCard() {
                 });
             }
         })();
-    </script>
-</body>
+    </script></body>
 </html>
