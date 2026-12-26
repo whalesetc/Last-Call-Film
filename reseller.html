@@ -265,12 +265,27 @@
                 <div>
                     <h2 class="font-serif" id="dashBrandTitle" style="font-size:1.7rem;">Dashboard Reseller</h2>
                     <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px; display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-                        <span>Paket: <span class="status-pill" id="dashTierBadge">-</span></span>
+                                                <span>Paket: <span class="status-pill" id="dashTierBadge">-</span></span>
                         <span>Status: <span class="status-pill" id="dashStatusBadge">-</span></span>
                         <span>Berlaku s/d: <strong id="dashExpired">-</strong></span>
                     </div>
                 </div>
-                <button class="btn-danger" onclick="logout()">Keluar</button>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" id="btnUpgradeTierDash" class="btn-primary" style="display:none; padding:8px 14px; font-size:0.84rem;" onclick="toggleUpgradePanel()">⬆ Upgrade Paket</button>
+                    <button class="btn-danger" onclick="logout()">Keluar</button>
+                </div>
+            </div>
+
+            <!-- PANEL PILIHAN UPGRADE PAKET (Khusus Reseller ACTIVE) -->
+            <div id="upgradePanel" class="card" style="display:none; border:1.5px solid var(--accent); margin-bottom:20px; padding:18px 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px;">
+                    <strong class="font-serif" style="font-size:1.08rem;">Upgrade Paket Reseller</strong>
+                    <button type="button" class="btn-outline" style="padding:4px 10px; font-size:0.75rem;" onclick="toggleUpgradePanel()">Tutup</button>
+                </div>
+                <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
+                    Pilih paket lebih tinggi di bawah ini. Setelah pembayaran berhasil, paket dan masa aktif Anda langsung diperbarui otomatis.
+                </p>
+                <div id="upgradeOptionsList" style="display:flex; gap:10px; flex-wrap:wrap;"></div>
             </div>
 
             <div id="pendingBanner" class="pending-banner">
@@ -722,7 +737,60 @@
             }
         }
 
-        function toggleGantiPaket() {
+                function toggleUpgradePanel() {
+            const panel = document.getElementById('upgradePanel');
+            if (!panel || !currentResellerData) return;
+
+            if (panel.style.display === 'block') {
+                panel.style.display = 'none';
+                return;
+            }
+
+            const curTier = (currentResellerData.tier || 'starter').toLowerCase();
+            const list = document.getElementById('upgradeOptionsList');
+            const options = [];
+
+            if (curTier === 'starter') {
+                options.push({ key: 'pro', label: 'Upgrade ke Pro (1 Tahun)', price: RESELLER_PRICES.pro.price });
+                options.push({ key: 'agency', label: 'Upgrade ke Agency (3 Tahun)', price: RESELLER_PRICES.agency.price });
+            } else if (curTier === 'pro') {
+                options.push({ key: 'agency', label: 'Upgrade ke Agency (3 Tahun)', price: RESELLER_PRICES.agency.price });
+            }
+
+            list.innerHTML = options.map(opt => `
+                <button type="button" class="btn-primary" style="font-size:0.84rem; padding:10px 16px;" onclick="mulaiUpgradeReseller('${opt.key}')">
+                    ${opt.label} • Rp ${opt.price.toLocaleString('id-ID')}
+                </button>
+            `).join('');
+
+            panel.style.display = 'block';
+        }
+
+        async function mulaiUpgradeReseller(targetTier) {
+            if (!currentResellerId || !RESELLER_PRICES[targetTier]) return;
+            const paket = RESELLER_PRICES[targetTier];
+            const usdVal = (paket.price / USD_RATE).toFixed(2);
+
+            try {
+                await db.collection('resellers').doc(currentResellerId).update({
+                    pendingUpgradeTier: targetTier,
+                    pendingUpgradePrice: paket.price,
+                    pendingUpgradeRequestedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                currentResellerData.pendingUpgradeTier = targetTier;
+                currentResellerData.pendingUpgradePrice = paket.price;
+
+                // Tampilkan di halaman metode pembayaran dengan info upgrade
+                document.getElementById('payTotalIdr').innerHTML = `Rp ${paket.price.toLocaleString('id-ID')} <span class="pay-total-usd">($${usdVal})</span>`;
+                document.getElementById('payPaketDesc').innerText = `Upgrade Reseller ke ${paket.label} - ${currentResellerData.brandName || ''}`;
+                document.getElementById('payDeadlineInfo').innerText = 'Status akun saat ini tetap aktif selama menunggu pembayaran.';
+
+                document.getElementById('upgradePanel').style.display = 'none';
+                showSection('paymentResellerSection');
+            } catch (err) {
+                showToast('Gagal menyiapkan upgrade: ' + err.message);
+            }
+        }
             const row = document.getElementById('changeTierRow');
             row.style.display = row.style.display === 'flex' ? 'none' : 'flex';
         }
@@ -817,7 +885,7 @@
         async function bayarResellerMidtrans() {
             if (!currentResellerId || !currentResellerData) return;
 
-            const tier = (currentResellerData.tier || 'starter').toLowerCase();
+                        const tier = (currentResellerData.pendingUpgradeTier || currentResellerData.tier || 'starter').toLowerCase();
             const paket = RESELLER_PRICES[tier] || RESELLER_PRICES.starter;
             const btn = document.getElementById('btnPayMidtransSnap');
 
@@ -844,8 +912,11 @@
                         const expDate = new Date();
                         expDate.setFullYear(expDate.getFullYear() + durationYears);
 
-                        await db.collection('resellers').doc(currentResellerId).update({
+                                                await db.collection('resellers').doc(currentResellerId).update({
                             status: 'active',
+                            tier: tier,
+                            pendingUpgradeTier: '',
+                            pendingUpgradePrice: 0,
                             paidAmount: paket.price,
                             paidAt: firebase.firestore.FieldValue.serverTimestamp(),
                             expiredAt: firebase.firestore.Timestamp.fromDate(expDate)
@@ -956,8 +1027,17 @@
                 statusBadge.innerText = statusVal.toUpperCase();
                 statusBadge.classList.toggle('pending', statusVal !== 'active');
 
-                const pendingBanner = document.getElementById('pendingBanner');
+                                const pendingBanner = document.getElementById('pendingBanner');
                 pendingBanner.style.display = statusVal === 'active' ? 'none' : 'block';
+
+                // Atur tombol Upgrade khusus reseller ACTIVE yang belum di paket tertinggi (Agency)
+                const tierVal = (currentResellerData.tier || 'starter').toLowerCase();
+                const btnUpgrade = document.getElementById('btnUpgradeTierDash');
+                const upgradePanel = document.getElementById('upgradePanel');
+                if (btnUpgrade) {
+                    btnUpgrade.style.display = (statusVal === 'active' && tierVal !== 'agency') ? 'inline-block' : 'none';
+                }
+                if (upgradePanel) upgradePanel.style.display = 'none';
 
                 updatePendingUi();
 
