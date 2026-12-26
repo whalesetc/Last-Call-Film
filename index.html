@@ -1223,7 +1223,7 @@
                     .limit(1)
                     .get();
 
-                if (snap.empty) return;
+                                if (snap.empty) return;
 
                 const doc = snap.docs[0];
                 const r = doc.data();
@@ -1239,6 +1239,24 @@
                     if (footerSpan) footerSpan.innerText = r.brandName;
                     const stmtTitle = document.querySelector('.ed-statement-title');
                     if (stmtTitle) stmtTitle.innerText = r.brandName.toUpperCase() + ' • DIGITAL DISPOSABLE CAMERA';
+                }
+
+                // 1. Sembunyikan semua tombol/menu Reseller di website white-label
+                document.querySelectorAll('a[href*="reseller.html"], .nav-reseller, #btnReseller').forEach(el => {
+                    el.style.display = 'none';
+                });
+
+                // 2. Atur Logo: tampilkan jika reseller sudah upload, sembunyikan logo MC jika belum
+                const logoMark = document.querySelector('.logo img, .logo svg, .logo .logo-icon, .logo .logo-box');
+                if (r.logoUrl && r.logoUrl.trim() !== '') {
+                    if (logoMark && logoMark.tagName === 'IMG') {
+                        logoMark.src = r.logoUrl;
+                        logoMark.style.display = 'inline-block';
+                    } else if (logoMark) {
+                        logoMark.outerHTML = `<img src="${r.logoUrl}" alt="${r.brandName || 'Logo'}" style="height:28px; width:auto; object-fit:contain;">`;
+                    }
+                } else {
+                    if (logoMark) logoMark.style.display = 'none';
                 }
 
                 if (r.logoUrl) {
