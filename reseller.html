@@ -309,6 +309,22 @@
                             <img id="brandLogoPreview" class="logo-preview" src="" alt="Logo" style="display:none;">
                             <input type="file" id="brandLogoFile" accept="image/*" class="form-control" style="padding:8px;">
                             <small style="color:var(--text-muted); font-size:0.75rem;">Kosongkan jika tidak ingin mengganti logo.</small>
+
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+                                <div>
+                                    <label style="font-size:0.76rem; color:var(--text-muted);">Ukuran Logo: <strong id="logoSizeLabel">48px</strong></label>
+                                    <input type="range" id="resellerLogoSize" min="24" max="120" value="48" oninput="document.getElementById('logoSizeLabel').innerText = this.value + 'px'" style="width:100%; accent-color:var(--accent); cursor:pointer;">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.76rem; color:var(--text-muted);">Posisi Logo</label>
+                                    <select id="resellerLogoPosition" class="form-control" style="padding:7px 10px; font-size:0.82rem;">
+                                        <option value="left">Kiri Teks Brand</option>
+                                        <option value="right">Kanan Teks Brand</option>
+                                        <option value="top">Di Atas Teks Brand</option>
+                                        <option value="only">Hanya Logo (Sembunyikan Teks)</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label>Nama Brand</label>
@@ -651,6 +667,8 @@
                     waNumber: waNumber,
                     customDomain: customDomain || '-',
                     logoUrl: '',
+                    logoSize: 48,
+                    logoPosition: 'left',
                     instagram: '',
                     bgColor: '#F3ECE0',
                     accentColor: '#5C4738',
@@ -923,6 +941,11 @@
                 document.getElementById('waNumberInput').value = currentResellerData.waNumber || '';
                 document.getElementById('instagramInput').value = currentResellerData.instagram || '';
 
+                const savedLogoSize = currentResellerData.logoSize || 48;
+                document.getElementById('resellerLogoSize').value = savedLogoSize;
+                document.getElementById('logoSizeLabel').innerText = savedLogoSize + 'px';
+                document.getElementById('resellerLogoPosition').value = currentResellerData.logoPosition || 'left';
+
                 document.getElementById('resellerBgColor').value = currentResellerData.bgColor || '#F3ECE0';
                 document.getElementById('resellerAccentColor').value = currentResellerData.accentColor || '#5C4738';
                 document.getElementById('resellerSecondaryColor').value = currentResellerData.secondaryColor || '#A66A5E';
@@ -1029,6 +1052,8 @@
                     customDomain: cleanDomain,
                     waNumber: document.getElementById('waNumberInput').value.trim(),
                     instagram: document.getElementById('instagramInput').value.trim(),
+                    logoSize: parseInt(document.getElementById('resellerLogoSize').value, 10) || 48,
+                    logoPosition: document.getElementById('resellerLogoPosition').value || 'left',
                     bgColor: document.getElementById('resellerBgColor').value,
                     accentColor: document.getElementById('resellerAccentColor').value,
                     secondaryColor: document.getElementById('resellerSecondaryColor').value,
